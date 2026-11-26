@@ -280,18 +280,6 @@
   * `PasswordResetModal`: Modal displayed in ClubHero directory and HubHero riders roster with copyable URL and direct `wa.me` share button.
   * `ResetPasswordLanding`: Public SPA view at `/#/reset-password/<token>` for credential setting and redirection to login.
 
-### `feat015`: System Notification & Messaging System
-* **Universal Communication Inbox**:
-  * Persistent notification inbox accessible to all authenticated users, including roleless users with revoked or pending access.
-  * Real-time unread badge counter in header (`💬 Messages (3)`).
-  * Tabbed status filters: `All`, `Unread`, `Read` with bulk "Mark All as Read" and individual "Mark as Read" actions.
-* **Actor & System Attribution**:
-  * Messages support actor attribution via `sender_id REFERENCES persons(id)` or automated system dispatch (`sender_id = NULL`).
-  * Categorization metadata: `system`, `role`, `asset`, `announcement`.
-* **Administrative Broadcast & Direct Dispatch**:
-  * Admin endpoint `POST /api/admin/messages` supporting targeted notifications to a specific user (`recipientId`) or system-wide broadcast to all registered persons (`recipientId = NULL` or `"all"`).
-  * Direct modal in ClubHero user directory table (`✉️ Msg`) and Broadcast Announcement button in Messages view.
-
 ### `fix007`: Eliminate Client-Side Cycle ID Race Condition
 * **Server-Authoritative Public Cycle ID**:
   * Public cycle ID (`public_cycle_id`) generation migrated entirely from client-side estimation to backend API `POST /api/parkings/{id}/cycles`.
@@ -323,6 +311,18 @@
 * **Concurrency Conflict Guard**:
   * Returns HTTP 409 Conflict if request was concurrently approved, rejected, or modified by another actor.
   * Validates current status returning HTTP 400 if request is already non-pending.
+
+### `feat015`: System Notification & Messaging System
+* **Universal Communication Inbox**:
+  * Persistent notification inbox accessible to all authenticated users, including roleless users with revoked or pending access.
+  * Real-time unread badge counter in header (`💬 Messages (3)`).
+  * Tabbed status filters: `All`, `Unread`, `Read` with bulk "Mark All as Read" and individual "Mark as Read" actions.
+* **Actor & System Attribution**:
+  * Messages support actor attribution via `sender_id REFERENCES persons(id)` or automated system dispatch (`sender_id = NULL`).
+  * Categorization metadata: `system`, `role`, `asset`, `announcement`.
+* **Administrative Broadcast & Direct Dispatch**:
+  * Admin endpoint `POST /api/admin/messages` supporting targeted notifications to a specific user (`recipientId`) or system-wide broadcast to all registered persons (`recipientId = NULL` or `"all"`).
+  * Direct modal in ClubHero user directory table (`✉️ Msg`) and Broadcast Announcement button in Messages view.
 
 ---
 
