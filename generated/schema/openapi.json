@@ -180,6 +180,46 @@
         }
       }
     },
+    "/api/admin/messages": {
+      "post": {
+        "operationId": "Endpoints_sendAdminMessage",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SystemMessage"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAdminMessageRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/login": {
       "post": {
         "operationId": "Endpoints_login",
@@ -917,6 +957,107 @@
                   "items": {
                     "$ref": "#/components/schemas/ManagerRequest"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/messages": {
+      "get": {
+        "operationId": "Endpoints_getMyMessages",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "explode": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SystemMessage"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/messages/mark-all-read": {
+      "post": {
+        "operationId": "Endpoints_markAllMessagesRead",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkAllMessagesReadResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/messages/{id}/read": {
+      "post": {
+        "operationId": "Endpoints_markMessageRead",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemMessage"
                 }
               }
             }
@@ -1709,6 +1850,27 @@
           }
         }
       },
+      "CreateAdminMessageRequest": {
+        "type": "object",
+        "required": [
+          "title",
+          "body"
+        ],
+        "properties": {
+          "recipientId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          }
+        }
+      },
       "CreateBuildingRequest": {
         "type": "object",
         "required": [
@@ -2236,6 +2398,22 @@
           "rejected"
         ]
       },
+      "MarkAllMessagesReadResponse": {
+        "type": "object",
+        "required": [
+          "success",
+          "markedCount"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "markedCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "Parking": {
         "type": "object",
         "required": [
@@ -2618,6 +2796,50 @@
             "type": "string"
           },
           "previousCityName": {
+            "type": "string"
+          }
+        }
+      },
+      "SystemMessage": {
+        "type": "object",
+        "required": [
+          "id",
+          "recipientId",
+          "title",
+          "body",
+          "category",
+          "isRead",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "recipientId": {
+            "type": "string"
+          },
+          "senderId": {
+            "type": "string"
+          },
+          "senderName": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "isRead": {
+            "type": "boolean"
+          },
+          "readAt": {
+            "type": "string"
+          },
+          "createdAt": {
             "type": "string"
           }
         }

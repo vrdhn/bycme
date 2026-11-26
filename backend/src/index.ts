@@ -14,6 +14,7 @@ import { handleManagerRequestsRoutes } from "./routes/managerRequests";
 import { handleManagerParkingsRoutes } from "./routes/managerParkings";
 import { handleCyclesRoutes } from "./routes/cycles";
 import { handleCheckoutsRoutes } from "./routes/checkouts";
+import { handleMessagesRoutes } from "./routes/messages";
 
 export type { Env };
 
@@ -61,6 +62,10 @@ export default {
       // 8. Checkout operations (Active checkout, Home parking, Checkout, Return)
       const chkRes = await handleCheckoutsRoutes(request, env, url);
       if (chkRes) return chkRes;
+
+      // 9. Messages and notification routes
+      const msgRes = await handleMessagesRoutes(request, env, url);
+      if (msgRes) return msgRes;
 
       return jsonResponse({ error: "Not Found" }, 404);
     } catch (error) {

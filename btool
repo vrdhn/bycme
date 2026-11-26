@@ -791,6 +791,7 @@ def execute_test_suites(base_url: str, suite: str = "all") -> int:
         test_targets = [
             ("Multi-User End-to-End Suite", scripts_dir / "test_multi_user.py"),
             ("Password Reset Permission Suite", scripts_dir / "test_password_reset.py"),
+            ("Notification and Messaging Suite", scripts_dir / "test_messages.py"),
         ]
     elif suite == "admin":
         test_targets = [("System Administrator Suite", scripts_dir / "test_admin.py")]
@@ -800,10 +801,12 @@ def execute_test_suites(base_url: str, suite: str = "all") -> int:
         test_targets = [("Resident Rider Suite", scripts_dir / "test_rider.py")]
     elif suite == "reset":
         test_targets = [("Password Reset Suite", scripts_dir / "test_password_reset.py")]
+    elif suite == "messages":
+        test_targets = [("Notification and Messaging Suite", scripts_dir / "test_messages.py")]
     elif suite == "multi":
         test_targets = [("Multi-User Suite", scripts_dir / "test_multi_user.py")]
     else:
-        print(f"[FAIL] Unknown suite '{suite}'. Options: all, admin, manager, rider, reset, multi")
+        print(f"[FAIL] Unknown suite '{suite}'. Options: all, admin, manager, rider, reset, messages, multi")
         return 1
 
     for label, script_path in test_targets:
@@ -1077,18 +1080,18 @@ def build_parser() -> argparse.ArgumentParser:
     passwd_p.add_argument("--dev", "--local", dest="dev", action="store_true", help="Target local D1 emulator")
 
     devtest_p = subparsers.add_parser("devtest", help="Execute automated test suite locally against automated emulator with migrations and seeds")
-    devtest_p.add_argument("--suite", default="all", choices=["all", "admin", "manager", "rider", "reset", "multi"], help="Test suite subset (default: all)")
+    devtest_p.add_argument("--suite", default="all", choices=["all", "admin", "manager", "rider", "reset", "messages", "multi"], help="Test suite subset (default: all)")
     devtest_p.add_argument("--port", type=int, default=8787, help="Port for local emulator (default: 8787)")
 
     cloudtest_p = subparsers.add_parser("cloudtest", help="Execute automated test suite against remote Cloudflare backend")
     cloudtest_p.add_argument("--env", default="staging", help="Target environment (default: staging)")
     cloudtest_p.add_argument("--url", default=None, help="Explicit backend API base URL override")
-    cloudtest_p.add_argument("--suite", default="all", choices=["all", "admin", "manager", "rider", "reset", "multi"], help="Test suite subset (default: all)")
+    cloudtest_p.add_argument("--suite", default="all", choices=["all", "admin", "manager", "rider", "reset", "messages", "multi"], help="Test suite subset (default: all)")
 
     test_p = subparsers.add_parser("test", help="Alias for cloudtest")
     test_p.add_argument("--env", default="staging", help="Target environment (default: staging)")
     test_p.add_argument("--url", default=None, help="Explicit backend API base URL override")
-    test_p.add_argument("--suite", default="all", choices=["all", "admin", "manager", "rider", "reset", "multi"], help="Test suite subset (default: all)")
+    test_p.add_argument("--suite", default="all", choices=["all", "admin", "manager", "rider", "reset", "messages", "multi"], help="Test suite subset (default: all)")
 
     subparsers.add_parser("help", help="Show categorized help and environment details")
 

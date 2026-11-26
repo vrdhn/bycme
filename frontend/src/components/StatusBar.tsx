@@ -6,6 +6,8 @@ type ThemeMode = "system" | "light" | "dark";
 interface StatusBarProps {
   apiClient: BycmeClient;
   currentUser?: Person | null;
+  unreadMessagesCount?: number;
+  onOpenMessages?: () => void;
   onBrandClick?: () => void;
   onLogout?: () => void;
   onOpenProfile?: () => void;
@@ -14,6 +16,8 @@ interface StatusBarProps {
 export function StatusBar({
   apiClient,
   currentUser,
+  unreadMessagesCount,
+  onOpenMessages,
   onBrandClick,
   onLogout,
   onOpenProfile,
@@ -81,6 +85,29 @@ export function StatusBar({
         </span>
 
         <div className="status-right">
+          {currentUser && (
+            <button
+              type="button"
+              className="btn-secondary"
+              style={{
+                width: "auto",
+                padding: "0.2rem 0.6rem",
+                fontSize: "0.8rem",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.25rem",
+                background: unreadMessagesCount && unreadMessagesCount > 0 ? "rgba(37, 99, 235, 0.15)" : undefined,
+                borderColor: unreadMessagesCount && unreadMessagesCount > 0 ? "var(--primary-color)" : undefined,
+                color: unreadMessagesCount && unreadMessagesCount > 0 ? "var(--primary-color)" : undefined,
+              }}
+              onClick={onOpenMessages}
+              title="Open messages and notifications"
+            >
+              <span>💬</span>
+              <span>Messages{unreadMessagesCount !== undefined && unreadMessagesCount > 0 ? ` (${unreadMessagesCount})` : ""}</span>
+            </button>
+          )}
+
           {currentUser && (
             <div
               className="user-pill"

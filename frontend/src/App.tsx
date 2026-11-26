@@ -13,13 +13,15 @@ import { UserProfileModal } from "./components/UserProfileModal";
 import { AdminEditPersonModal } from "./components/AdminEditPersonModal";
 import { PasswordResetModal } from "./components/PasswordResetModal";
 import { ResetPasswordLanding } from "./components/ResetPasswordLanding";
+import { MessagesView } from "./components/MessagesView";
+import { AdminSendMessageModal } from "./components/AdminSendMessageModal";
 
 const API_BASE = "https://bycme-staging.bycme-backend.workers.dev";
 const client = new BycmeClient(API_BASE);
 
 export default function App() {
   const [view, setView] = useState<"home" | "login" | "app">("home");
-  const [workspaceRole, setWorkspaceRole] = useState<"manager" | "admin" | "rider">("manager");
+  const [workspaceRole, setWorkspaceRole] = useState<"manager" | "admin" | "rider" | "messages">("manager");
   const [adminSection, setAdminSection] = useState<"locations" | "requests" | "invitations" | "users">("locations");
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [currentUser, setCurrentUser] = useState<Person | null>(null);
@@ -28,6 +30,8 @@ export default function App() {
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [editingPerson, setEditingPerson] = useState<Person | null>(null);
   const [resettingPerson, setResettingPerson] = useState<Person | null>(null);
+  const [adminMessagingRecipient, setAdminMessagingRecipient] = useState<Person | null>(null);
+  const [unreadMessagesCount, setUnreadMessagesCount] = useState<number>(0);
 
   const [resetToken, setResetToken] = useState<string | null>(() => {
     const hash = window.location.hash;
@@ -96,11 +100,21 @@ export default function App() {
         setWorkspaceRole("manager");
       } else if (user.roles.includes("Rider")) {
         setWorkspaceRole("rider");
+      } else {
+        setWorkspaceRole("messages");
+      }
+
+      try {
+        const msgs = await client.getMyMessages(token);
+        setUnreadMessagesCount(msgs.filter((m) => !m.isRead).length);
+      } catch {
+        // Non-fatal if messages fail to load during session restore
       }
     } catch {
       localStorage.removeItem("bycme-token");
       setCurrentUser(null);
       setAuthToken(null);
+      setUnreadMessagesCount(0);
     }
   }, []);
 
@@ -139,7 +153,15 @@ export default function App() {
       setWorkspaceRole("manager");
     } else if (user.roles.includes("Rider")) {
       setWorkspaceRole("rider");
+    } else {
+      setWorkspaceRole("messages");
     }
+
+    client
+      .getMyMessages(token)
+      .then((msgs) => setUnreadMessagesCount(msgs.filter((m) => !m.isRead).length))
+      .catch(() => {});
+
     setView("app");
   };
 
@@ -148,6 +170,7 @@ export default function App() {
     setAuthToken(null);
     setCurrentUser(null);
     setPersons([]);
+    setUnreadMessagesCount(0);
     setView("home");
   };
 
@@ -157,6 +180,13 @@ export default function App() {
         <StatusBar
           apiClient={client}
           currentUser={currentUser}
+          unreadMessagesCount={unreadMessagesCount}
+          onOpenMessages={() => {
+            window.location.hash = "";
+            setInviteToken(null);
+            setView("app");
+            setWorkspaceRole("messages");
+          }}
           onBrandClick={() => {
             window.location.hash = "";
             setInviteToken(null);
@@ -189,6 +219,13 @@ export default function App() {
         <StatusBar
           apiClient={client}
           currentUser={currentUser}
+          unreadMessagesCount={unreadMessagesCount}
+          onOpenMessages={() => {
+            window.location.hash = "";
+            setCycleQrCode(null);
+            setView("app");
+            setWorkspaceRole("messages");
+          }}
           onBrandClick={() => {
             window.location.hash = "";
             setCycleQrCode(null);
@@ -221,6 +258,13 @@ export default function App() {
         <StatusBar
           apiClient={client}
           currentUser={currentUser}
+          unreadMessagesCount={unreadMessagesCount}
+          onOpenMessages={() => {
+            window.location.hash = "";
+            setResetToken(null);
+            setView("app");
+            setWorkspaceRole("messages");
+          }}
           onBrandClick={() => {
             window.location.hash = "";
             setResetToken(null);
@@ -252,6 +296,11 @@ export default function App() {
       <StatusBar
         apiClient={client}
         currentUser={currentUser}
+        unreadMessagesCount={unreadMessagesCount}
+        onOpenMessages={() => {
+          setView("app");
+          setWorkspaceRole("messages");
+        }}
         onBrandClick={() => setView("home")}
         onLogout={handleLogout}
         onOpenProfile={() => setShowProfileModal(true)}
@@ -357,11 +406,17 @@ export default function App() {
                   </div>
 
                   <div style={{ display: "flex", gap: "0.4rem" }}>
-                    {currentUser.roles.map((r) => (
-                      <span key={r} className={`badge-role badge-${r}`}>
-                        {r === "Admin" ? "ClubHero" : r === "Manager" ? "HubHero" : r}
+                    {currentUser.roles.length === 0 ? (
+                      <span className="badge-role" style={{ background: "#64748b", color: "#fff" }}>
+                        Role Pending / Revoked
                       </span>
-                    ))}
+                    ) : (
+                      currentUser.roles.map((r) => (
+                        <span key={r} className={`badge-role badge-${r}`}>
+                          {r === "Admin" ? "ClubHero" : r === "Manager" ? "HubHero" : r}
+                        </span>
+                      ))
+                    )}
                   </div>
                 </div>
 
@@ -376,6 +431,15 @@ export default function App() {
                     flexWrap: "wrap",
                   }}
                 >
+                  <button
+                    type="button"
+                    className={workspaceRole === "messages" ? "btn-primary" : "btn-secondary"}
+                    style={{ width: "auto", padding: "0.4rem 1.25rem", fontSize: "0.9rem" }}
+                    onClick={() => setWorkspaceRole("messages")}
+                  >
+                    💬 Messages {unreadMessagesCount > 0 ? `(${unreadMessagesCount})` : ""}
+                  </button>
+
                   {currentUser.roles.includes("Manager") && (
                     <button
                       type="button"
@@ -419,6 +483,16 @@ export default function App() {
               {/* Manager Workspace View */}
               {workspaceRole === "manager" && currentUser.roles.includes("Manager") && authToken && (
                 <ManagerWorkspaceView apiClient={client} token={authToken} />
+              )}
+
+              {/* Messages View */}
+              {workspaceRole === "messages" && authToken && (
+                <MessagesView
+                  apiClient={client}
+                  token={authToken}
+                  currentUser={currentUser}
+                  onUnreadCountChange={setUnreadMessagesCount}
+                />
               )}
 
               {/* Admin Navigation Controls */}
@@ -552,6 +626,20 @@ export default function App() {
                                     >
                                       🔑 Reset Pwd
                                     </button>
+                                    <button
+                                      className="btn-text"
+                                      style={{
+                                        width: "auto",
+                                        padding: "0.2rem 0.55rem",
+                                        fontSize: "0.75rem",
+                                        color: "var(--primary-color)",
+                                        whiteSpace: "nowrap",
+                                      }}
+                                      onClick={() => setAdminMessagingRecipient(p)}
+                                      title="Dispatch notification to this user"
+                                    >
+                                      ✉️ Msg
+                                    </button>
                                   </div>
                                 </td>
                               </tr>
@@ -605,6 +693,16 @@ export default function App() {
           personMobile={resettingPerson.mobile}
           token={authToken}
           onClose={() => setResettingPerson(null)}
+        />
+      )}
+
+      {adminMessagingRecipient && authToken && (
+        <AdminSendMessageModal
+          apiClient={client}
+          token={authToken}
+          recipient={adminMessagingRecipient}
+          onClose={() => setAdminMessagingRecipient(null)}
+          onSent={() => {}}
         />
       )}
     </>

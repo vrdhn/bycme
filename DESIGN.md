@@ -280,6 +280,18 @@
   * `PasswordResetModal`: Modal displayed in ClubHero directory and HubHero riders roster with copyable URL and direct `wa.me` share button.
   * `ResetPasswordLanding`: Public SPA view at `/#/reset-password/<token>` for credential setting and redirection to login.
 
+### `feat015`: System Notification & Messaging System
+* **Universal Communication Inbox**:
+  * Persistent notification inbox accessible to all authenticated users, including roleless users with revoked or pending access.
+  * Real-time unread badge counter in header (`💬 Messages (3)`).
+  * Tabbed status filters: `All`, `Unread`, `Read` with bulk "Mark All as Read" and individual "Mark as Read" actions.
+* **Actor & System Attribution**:
+  * Messages support actor attribution via `sender_id REFERENCES persons(id)` or automated system dispatch (`sender_id = NULL`).
+  * Categorization metadata: `system`, `role`, `asset`, `announcement`.
+* **Administrative Broadcast & Direct Dispatch**:
+  * Admin endpoint `POST /api/admin/messages` supporting targeted notifications to a specific user (`recipientId`) or system-wide broadcast to all registered persons (`recipientId = NULL` or `"all"`).
+  * Direct modal in ClubHero user directory table (`✉️ Msg`) and Broadcast Announcement button in Messages view.
+
 ### `fix007`: Eliminate Client-Side Cycle ID Race Condition
 * **Server-Authoritative Public Cycle ID**:
   * Public cycle ID (`public_cycle_id`) generation migrated entirely from client-side estimation to backend API `POST /api/parkings/{id}/cycles`.
@@ -521,6 +533,24 @@
   * `idx_password_resets_token` on `password_resets(token)` (`feat014`)
   * `idx_password_resets_person` on `password_resets(person_id)` (`feat014`)
 
+#### Table: `messages`
+| Column | Type | Constraints | Description | Feature |
+| :--- | :--- | :--- | :--- | :--- |
+| `id` | `TEXT` | `PRIMARY KEY` | Unique notification/message identifier | `feat015` |
+| `recipient_id` | `TEXT` | `NOT NULL REFERENCES persons(id) ON DELETE CASCADE` | Recipient user foreign key | `feat015` |
+| `sender_id` | `TEXT` | `REFERENCES persons(id) ON DELETE SET NULL` | Sender user foreign key (`NULL` for automated system alerts) | `feat015` |
+| `title` | `TEXT` | `NOT NULL` | Message headline | `feat015` |
+| `body` | `TEXT` | `NOT NULL` | Full notification message body | `feat015` |
+| `category` | `TEXT` | `NOT NULL DEFAULT 'system'` | Category classification (`system`, `role`, `asset`, `announcement`) | `feat015` |
+| `is_read` | `INTEGER` | `NOT NULL DEFAULT 0` | Read flag (0 = unread, 1 = read) | `feat015` |
+| `read_at` | `DATETIME` | | Timestamp when marked as read | `feat015` |
+| `created_at` | `DATETIME` | `DEFAULT CURRENT_TIMESTAMP` | Message dispatch timestamp | `feat015` |
+
+* **Indexes**:
+  * `idx_messages_recipient` on `messages(recipient_id)` (`feat015`)
+  * `idx_messages_unread` on `messages(recipient_id, is_read)` (`feat015`)
+  * `idx_messages_created` on `messages(created_at)` (`feat015`)
+
 ### Migrations
 | Migration | Description | Feature |
 | :--- | :--- | :--- |
@@ -536,6 +566,7 @@
 | `sqlsource/migrations/0010_person_details.sql` | Add personal details and emergency contact to persons | `feat012` |
 | `sqlsource/migrations/0011_unique_parking_lock_code.sql` | Ensure unique combination lock code per parking stand | `feat013` |
 | `sqlsource/migrations/0012_password_resets.sql` | Password reset tokens table and indexes | `feat014` |
+| `sqlsource/migrations/0013_messages.sql` | Messages and notifications table and indexes | `feat015` |
 
 ### Seed Files
 | Seed File | Description | Feature |
@@ -548,6 +579,7 @@
 | `sqlsource/seeds/seed-006-riders.sql` | Sample active riders (`kavita@bycme.in`, `rahim@bycme.in`), pending transfer (`deepak@bycme.in`), and active rider invitation | `feat008` |
 | `sqlsource/seeds/seed-007-checkouts.sql` | Active sample cycle checkout session for `kavita@bycme.in` | `feat009` |
 | `sqlsource/seeds/seed-008-password-resets.sql` | Active sample password reset token | `feat014` |
+| `sqlsource/seeds/seed-009-messages.sql` | Baseline system notifications and user messages | `feat015` |
 
 ---
 
@@ -601,6 +633,9 @@
 * `PasswordResetTokenInfo`: `{ valid: boolean, personName: string, personEmail: string, expiresAt: string }` (`feat014`)
 * `ExecutePasswordResetRequest`: `{ token: string, password: string }` (`feat014`)
 * `ExecutePasswordResetResponse`: `{ success: boolean, message: string }` (`feat014`)
+* `SystemMessage`: `{ id: string, recipientId: string, senderId?: string, senderName?: string, title: string, body: string, category: string, isRead: boolean, readAt?: string, createdAt: string }` (`feat015`)
+* `CreateAdminMessageRequest`: `{ recipientId?: string, title: string, body: string, category?: string }` (`feat015`)
+* `MarkAllMessagesReadResponse`: `{ success: boolean, markedCount: int32 }` (`feat015`)
 
 ### Endpoints Table
 
@@ -651,6 +686,10 @@
 | `feat014` | `POST` | `/api/persons/{id}/password-reset` | Generate password reset link and WhatsApp URL (Admin: any person; Manager: riders/managers at managed hub) | `Authorization: Bearer <token>` (Admin/Manager) | None | `PasswordResetResponse` |
 | `feat014` | `GET` | `/api/auth/reset-password/{token}` | Public validation of reset token returning recipient information | None | None | `PasswordResetTokenInfo` |
 | `feat014` | `POST` | `/api/auth/reset-password` | Public execution of password reset updating user credentials | None | `ExecutePasswordResetRequest` | `ExecutePasswordResetResponse` |
+| `feat015` | `GET` | `/api/me/messages` | List caller messages and system notifications with optional status query (`?status=unread/read`) | `Authorization: Bearer <token>` | None | `SystemMessage[]` |
+| `feat015` | `POST` | `/api/me/messages/{id}/read` | Mark individual user message as read | `Authorization: Bearer <token>` | None | `SystemMessage` |
+| `feat015` | `POST` | `/api/me/messages/mark-all-read` | Mark all unread messages for caller as read | `Authorization: Bearer <token>` | None | `MarkAllMessagesReadResponse` |
+| `feat015` | `POST` | `/api/admin/messages` | Dispatch targeted notification (`recipientId`) or broadcast to all registered users (`recipientId = NULL/all`) | `Authorization: Bearer <token>` (Admin) | `CreateAdminMessageRequest` | `SystemMessage[]` |
 
 ---
 

@@ -371,6 +371,31 @@ model HomeParkingResponse {
   activeCheckout?: CycleCheckout;
 }
 
+model SystemMessage {
+  id: string;
+  recipientId: string;
+  senderId?: string;
+  senderName?: string;
+  title: string;
+  body: string;
+  category: string;
+  isRead: boolean;
+  readAt?: string;
+  createdAt: string;
+}
+
+model CreateAdminMessageRequest {
+  recipientId?: string;
+  title: string;
+  body: string;
+  category?: string;
+}
+
+model MarkAllMessagesReadResponse {
+  success: boolean;
+  markedCount: int32;
+}
+
 model CreateCycleRequest {
   publicCycleId?: string;
   brand: string;
@@ -648,4 +673,31 @@ namespace Endpoints {
   op executePasswordReset(
     @body body: ExecutePasswordResetRequest
   ): ExecutePasswordResetResponse;
+
+  @get
+  @route("/me/messages")
+  op getMyMessages(
+    @header authorization?: string,
+    @query status?: string
+  ): SystemMessage[];
+
+  @post
+  @route("/me/messages/{id}/read")
+  op markMessageRead(
+    @path id: string,
+    @header authorization?: string
+  ): SystemMessage;
+
+  @post
+  @route("/me/messages/mark-all-read")
+  op markAllMessagesRead(
+    @header authorization?: string
+  ): MarkAllMessagesReadResponse;
+
+  @post
+  @route("/admin/messages")
+  op sendAdminMessage(
+    @body body: CreateAdminMessageRequest,
+    @header authorization?: string
+  ): SystemMessage[];
 }

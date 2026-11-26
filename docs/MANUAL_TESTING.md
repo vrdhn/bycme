@@ -153,6 +153,23 @@
 
 ---
 
+### 2.9 Notification & Universal Messaging System
+
+| Test ID | Persona | Type | Description | Steps / Inputs | Expected Result |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **MSG-P01** | Any Authenticated | Positive | Read user inbox messages | Log in as Rider / Manager / Admin and call `GET /api/me/messages` | Returns `200 OK` with list of messages, categories, and unread statuses |
+| **MSG-P02** | Any Authenticated | Positive | Filter messages by read status | Call `GET /api/me/messages?status=unread` and `?status=read` | Returns `200 OK` filtering results according to `isRead` flag |
+| **MSG-P03** | Recipient | Positive | Mark individual message as read | Call `POST /api/me/messages/{id}/read` with recipient token | Returns `200 OK` with `isRead: true` and `readAt` timestamp |
+| **MSG-P04** | Recipient | Positive | Mark all unread messages as read | Call `POST /api/me/messages/mark-all-read` with session token | Returns `200 OK` with `success: true` and count of marked messages |
+| **MSG-P05** | Admin | Positive | Dispatch targeted notification to specific user | Submit `POST /api/admin/messages` with `recipientId` | Returns `200 OK` with array containing single created message |
+| **MSG-P06** | Admin | Positive | Broadcast announcement to all users | Submit `POST /api/admin/messages` with omitted `recipientId` | Returns `200 OK` with array containing message copies for all persons |
+| **MSG-N01** | Unauthenticated | Negative | Anonymous attempt to read messages | Call `GET /api/me/messages` without authorization token | Returns `401 Unauthorized` |
+| **MSG-N02** | Non-Admin | Negative | Non-admin attempt to dispatch admin message | Call `POST /api/admin/messages` with rider or manager token | Returns `403 Forbidden` |
+| **MSG-N03** | Non-Recipient | Negative | Attempt to mark foreign user's message as read | User A calls `POST /api/me/messages/{id}/read` on User B's message | Returns `404 Not Found` |
+| **MSG-N04** | Admin | Negative | Dispatch message with empty title or body | Submit `POST /api/admin/messages` with empty fields | Returns `400 Bad Request` |
+
+---
+
 ## 3. Automated Test Execution Guide
 
 The test suite runs against the backend using `./btool devtest` (local execution with automated migrations, seeds, and emulator lifecycle), `./btool cloudtest` (remote Cloudflare deployment), or directly via Python 3:
@@ -165,6 +182,7 @@ The test suite runs against the backend using `./btool devtest` (local execution
 ./btool devtest --suite manager
 ./btool devtest --suite rider
 ./btool devtest --suite reset
+./btool devtest --suite messages
 ./btool devtest --suite multi
 
 # 2. Remote Cloud Execution (CloudTest)
@@ -174,6 +192,7 @@ The test suite runs against the backend using `./btool devtest` (local execution
 ./btool cloudtest --suite manager
 ./btool cloudtest --suite rider
 ./btool cloudtest --suite reset
+./btool cloudtest --suite messages
 ./btool cloudtest --suite multi
 
 # 3. Direct Execution via Python 3 standard library
@@ -182,4 +201,5 @@ python3 scripts/test_admin.py
 python3 scripts/test_manager.py
 python3 scripts/test_rider.py
 python3 scripts/test_password_reset.py
+python3 scripts/test_messages.py
 ```

@@ -13,3 +13,6 @@ dist
 **/dist
 .cache
 **/.cache
+
+# Local planning and scratch files
+plan.md

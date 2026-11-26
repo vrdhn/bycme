@@ -357,6 +357,32 @@ export interface UpdateCycleRequest {
   parkingId?: string;
 }
 
+export interface SystemMessage {
+  id: string;
+  recipientId: string;
+  senderId?: string;
+  senderName?: string;
+  title: string;
+  body: string;
+  category: string;
+  isRead: boolean;
+  readAt?: string;
+  createdAt: string;
+}
+
+export interface CreateAdminMessageRequest {
+  recipientId?: string;
+  title: string;
+  body: string;
+  category?: string;
+}
+
+export interface MarkAllMessagesReadResponse {
+  success: boolean;
+  markedCount: number;
+}
+
+
 export class BycmeClient {
   private baseUrl: string;
 
@@ -799,6 +825,41 @@ export class BycmeClient {
   executePasswordReset(body: ExecutePasswordResetRequest): Promise<ExecutePasswordResetResponse> {
     return this.request<ExecutePasswordResetResponse>("/api/auth/reset-password", {
       method: "POST",
+      body: JSON.stringify(body),
+    });
+  }
+
+  getMyMessages(token?: string, status?: string): Promise<SystemMessage[]> {
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    const query = status ? `?status=${encodeURIComponent(status)}` : "";
+    return this.request<SystemMessage[]>(`/api/me/messages${query}`, { headers });
+  }
+
+  markMessageRead(id: string, token?: string): Promise<SystemMessage> {
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    return this.request<SystemMessage>(`/api/me/messages/${encodeURIComponent(id)}/read`, {
+      method: "POST",
+      headers,
+    });
+  }
+
+  markAllMessagesRead(token?: string): Promise<MarkAllMessagesReadResponse> {
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    return this.request<MarkAllMessagesReadResponse>("/api/me/messages/mark-all-read", {
+      method: "POST",
+      headers,
+    });
+  }
+
+  sendAdminMessage(body: CreateAdminMessageRequest, token?: string): Promise<SystemMessage[]> {
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    return this.request<SystemMessage[]>("/api/admin/messages", {
+      method: "POST",
+      headers,
       body: JSON.stringify(body),
     });
   }
