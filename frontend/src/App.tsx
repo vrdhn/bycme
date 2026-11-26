@@ -15,6 +15,7 @@ import { PasswordResetModal } from "./components/PasswordResetModal";
 import { ResetPasswordLanding } from "./components/ResetPasswordLanding";
 import { MessagesView } from "./components/MessagesView";
 import { AdminSendMessageModal } from "./components/AdminSendMessageModal";
+import { AdminRevokeRoleModal } from "./components/AdminRevokeRoleModal";
 
 const API_BASE = "https://bycme-staging.bycme-backend.workers.dev";
 const client = new BycmeClient(API_BASE);
@@ -31,6 +32,7 @@ export default function App() {
   const [editingPerson, setEditingPerson] = useState<Person | null>(null);
   const [resettingPerson, setResettingPerson] = useState<Person | null>(null);
   const [adminMessagingRecipient, setAdminMessagingRecipient] = useState<Person | null>(null);
+  const [revokingPerson, setRevokingPerson] = useState<Person | null>(null);
   const [unreadMessagesCount, setUnreadMessagesCount] = useState<number>(0);
 
   const [resetToken, setResetToken] = useState<string | null>(() => {
@@ -640,6 +642,22 @@ export default function App() {
                                     >
                                       ✉️ Msg
                                     </button>
+                                    {p.roles.length > 0 && (
+                                      <button
+                                        className="btn-text"
+                                        style={{
+                                          width: "auto",
+                                          padding: "0.2rem 0.55rem",
+                                          fontSize: "0.75rem",
+                                          color: "#dc2626",
+                                          whiteSpace: "nowrap",
+                                        }}
+                                        onClick={() => setRevokingPerson(p)}
+                                        title="Revoke an assigned role from this user"
+                                      >
+                                        🚫 Revoke
+                                      </button>
+                                    )}
                                   </div>
                                 </td>
                               </tr>
@@ -703,6 +721,20 @@ export default function App() {
           recipient={adminMessagingRecipient}
           onClose={() => setAdminMessagingRecipient(null)}
           onSent={() => {}}
+        />
+      )}
+
+      {revokingPerson && authToken && currentUser && (
+        <AdminRevokeRoleModal
+          apiClient={client}
+          token={authToken}
+          person={revokingPerson}
+          currentUser={currentUser}
+          onClose={() => setRevokingPerson(null)}
+          onRevoked={(updated) => {
+            setPersons((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+            if (currentUser.id === updated.id) setCurrentUser(updated);
+          }}
         />
       )}
     </>

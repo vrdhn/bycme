@@ -700,4 +700,12 @@ namespace Endpoints {
     @body body: CreateAdminMessageRequest,
     @header authorization?: string
   ): SystemMessage[];
+
+  @post
+  @route("/persons/{id}/roles/{role}/revoke")
+  op revokePersonRole(
+    @path id: string,
+    @path role: PersonRole,
+    @header authorization?: string
+  ): Person;
 }

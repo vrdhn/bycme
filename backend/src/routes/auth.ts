@@ -336,6 +336,119 @@ export async function handleAdminUpdatePerson(
 }
 
 /**
+ * Endpoint: POST /api/persons/:id/roles/:role/revoke
+ * Auth: Bearer token (Admin, or Manager for riders at their managed hub)
+ * Description: Revoke a role from a user, deleting role assignment and dispatching notification.
+ */
+export async function handleRevokePersonRole(
+  request: Request,
+  env: Env,
+  personId: string,
+  role: string
+): Promise<Response> {
+  const caller = await authenticateRequest(request, env);
+  if (!caller) {
+    return jsonResponse({ error: "Missing or invalid authorization token" }, 401);
+  }
+
+  const isAdmin = caller.roles.includes("Admin");
+  const isManager = caller.roles.includes("Manager");
+
+  if (!isAdmin && !isManager) {
+    return jsonResponse({ error: "Forbidden: Admin or Manager role required" }, 403);
+  }
+
+  if (caller.id === personId && role === "Admin") {
+    return jsonResponse({ error: "Cannot revoke your own Admin role" }, 400);
+  }
+
+  const person = await env.DB.prepare("SELECT id FROM persons WHERE id = ?")
+    .bind(personId)
+    .first<{ id: string }>();
+
+  if (!person) {
+    return jsonResponse({ error: "Person not found" }, 404);
+  }
+
+  // Manager jurisdiction guard
+  if (!isAdmin && isManager) {
+    if (role !== "Rider") {
+      return jsonResponse({ error: "Forbidden: Managers can only revoke Rider role" }, 403);
+    }
+
+    const riderRow = await env.DB.prepare(
+      "SELECT parking_id FROM parking_riders WHERE person_id = ?"
+    )
+      .bind(personId)
+      .first<{ parking_id: string }>();
+
+    if (!riderRow) {
+      return jsonResponse({ error: "Rider is not assigned to any parking stand" }, 404);
+    }
+
+    const isMgrOfHub = await env.DB.prepare(
+      "SELECT id FROM parking_managers WHERE parking_id = ? AND person_id = ?"
+    )
+      .bind(riderRow.parking_id, caller.id)
+      .first();
+
+    if (!isMgrOfHub) {
+      return jsonResponse({ error: "Forbidden: You do not manage this rider's parking stand" }, 403);
+    }
+  }
+
+  // Active cycle checkout guard
+  if (role === "Rider") {
+    const activeCheckout = await env.DB.prepare(
+      "SELECT id FROM cycle_checkouts WHERE person_id = ? AND status = 'active' LIMIT 1"
+    )
+      .bind(personId)
+      .first<{ id: string }>();
+
+    if (activeCheckout) {
+      return jsonResponse(
+        { error: "Cannot revoke rider role while an active cycle checkout session is in progress" },
+        400
+      );
+    }
+  }
+
+  // Delete from person_roles
+  await env.DB.prepare(
+    "DELETE FROM person_roles WHERE person_id = ? AND role = ?"
+  )
+    .bind(personId, role)
+    .run();
+
+  // If rider role revoked, remove from parking_riders
+  if (role === "Rider") {
+    await env.DB.prepare(
+      "DELETE FROM parking_riders WHERE person_id = ?"
+    )
+      .bind(personId)
+      .run();
+  }
+
+  // Automated notification via feat015
+  const messageId = `msg-${crypto.randomUUID().slice(0, 8)}`;
+  await env.DB.prepare(`
+    INSERT INTO messages (id, recipient_id, sender_id, title, body, category, is_read, created_at)
+    VALUES (?, ?, ?, ?, ?, 'role', 0, CURRENT_TIMESTAMP)
+  `)
+    .bind(
+      messageId,
+      personId,
+      caller.id,
+      "Role Revoked",
+      `Your ${role} role on the Bycme platform has been revoked.`
+    )
+    .run();
+
+  const updatedPerson = await getPersonWithRoles(env.DB, personId);
+  return jsonResponse(updatedPerson);
+}
+
+/**
  * Route dispatcher for authentication and user directory endpoints.
  */
 export async function handleAuthRoutes(
@@ -361,6 +474,10 @@ export async function handleAuthRoutes(
   const personMatch = pathname.match(/^\/api\/persons\/([^/]+)$/);
   if (personMatch && request.method === "PUT") {
     return handleAdminUpdatePerson(request, env, personMatch[1]);
+  }
+  const revokeRoleMatch = pathname.match(/^\/api\/persons\/([^/]+)\/roles\/([^/]+)\/revoke$/);
+  if (revokeRoleMatch && request.method === "POST") {
+    return handleRevokePersonRole(request, env, revokeRoleMatch[1], revokeRoleMatch[2]);
   }
 
   return null;

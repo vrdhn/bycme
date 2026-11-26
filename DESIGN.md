@@ -324,6 +324,20 @@
   * Admin endpoint `POST /api/admin/messages` supporting targeted notifications to a specific user (`recipientId`) or system-wide broadcast to all registered persons (`recipientId = NULL` or `"all"`).
   * Direct modal in ClubHero user directory table (`✉️ Msg`) and Broadcast Announcement button in Messages view.
 
+### `feat016`: Revoke Roles
+* **Role Revocation**:
+  * Unified role revocation endpoint `POST /api/persons/{id}/roles/{role}/revoke` shared across ClubHero and HubHero:
+    * ClubHero revoking a role removes the corresponding `person_roles` entry (`DELETE FROM person_roles WHERE person_id = ? AND role = ?`).
+    * HubHero revoking rider access asserts manager jurisdiction over the rider's hub and removes the rider from `person_roles` and `parking_riders`.
+* **Safety Guards & Active Checkout Protection**:
+  * Admin self-revocation strictly blocked with HTTP 400.
+  * Rider role revocation rejected with HTTP 400 if an active cycle checkout exists (`status = 'active'`), preventing stranded cycles.
+  * Hub boundary enforced: HubHeros cannot revoke riders from hubs they do not actively manage (returns HTTP 403).
+* **Zero-Role Fallback & UI Integration**:
+  * Users with zero active roles land gracefully on universal Messages inbox view.
+  * ClubHero User Directory table provides `🚫 Revoke` action per non-admin role opening confirmation modal with reason input.
+  * HubHero Registered Riders table provides `🚫 Revoke` action per rider opening confirmation modal with reason input.
+
 ---
 
 ## 2. Database
@@ -690,6 +704,7 @@
 | `feat015` | `POST` | `/api/me/messages/{id}/read` | Mark individual user message as read | `Authorization: Bearer <token>` | None | `SystemMessage` |
 | `feat015` | `POST` | `/api/me/messages/mark-all-read` | Mark all unread messages for caller as read | `Authorization: Bearer <token>` | None | `MarkAllMessagesReadResponse` |
 | `feat015` | `POST` | `/api/admin/messages` | Dispatch targeted notification (`recipientId`) or broadcast to all registered users (`recipientId = NULL/all`) | `Authorization: Bearer <token>` (Admin) | `CreateAdminMessageRequest` | `SystemMessage[]` |
+| `feat016` | `POST` | `/api/persons/{id}/roles/{role}/revoke` | Revoke Manager or Rider role from user (Admin: any person; Manager: riders at managed hub; blocks self-revocation; asserts no active checkouts; dispatches notification) | `Authorization: Bearer <token>` (Admin/Manager) | None | `Person` |
 
 ---
 

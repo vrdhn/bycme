@@ -64,6 +64,10 @@ export function ManagerWorkspaceView({ apiClient, token }: ManagerWorkspaceViewP
   const [editQrCode, setEditQrCode] = useState("");
   const [editColour, setEditColour] = useState("");
 
+  const [revokingRider, setRevokingRider] = useState<ParkingRider | null>(null);
+  const [revokingLoading, setRevokingLoading] = useState(false);
+  const [revokeError, setRevokeError] = useState<string | null>(null);
+
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const generateToken = () => {
@@ -791,6 +795,23 @@ export function ManagerWorkspaceView({ apiClient, token }: ManagerWorkspaceViewP
                           >
                             🔑 Reset Pwd
                           </button>
+                          <button
+                            type="button"
+                            className="btn-text"
+                            style={{
+                              fontSize: "0.75rem",
+                              padding: "0.2rem 0.4rem",
+                              color: "#dc2626",
+                              whiteSpace: "nowrap",
+                            }}
+                            onClick={() => {
+                              setRevokingRider(r);
+                              setRevokeError(null);
+                            }}
+                            title="Revoke rider access from this hub"
+                          >
+                            🚫 Revoke
+                          </button>
                         </td>
                       </tr>
                     ))}
@@ -1344,6 +1365,97 @@ export function ManagerWorkspaceView({ apiClient, token }: ManagerWorkspaceViewP
           token={token}
           onClose={() => setResettingRider(null)}
         />
+      )}
+
+      {revokingRider && (
+        <div
+          className="modal-backdrop"
+          onClick={() => !revokingLoading && setRevokingRider(null)}
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(0,0,0,0.5)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 2000,
+            padding: "1rem",
+          }}
+        >
+          <div
+            className="card modal-content"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              maxWidth: "480px",
+              width: "100%",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              background: "var(--card-bg, #ffffff)",
+              borderRadius: "0.5rem",
+              boxShadow: "0 10px 25px rgba(0,0,0,0.2)",
+              padding: "1.5rem",
+            }}
+          >
+            <div className="modal-header">
+              <h3 style={{ margin: 0, color: "#dc2626" }}>🚫 Revoke Rider Access</h3>
+              <button className="btn-close" onClick={() => !revokingLoading && setRevokingRider(null)} aria-label="Close modal">
+                &times;
+              </button>
+            </div>
+            <div className="modal-body">
+              {revokeError && <div className="alert-box alert-error">{revokeError}</div>}
+              <p style={{ margin: "0 0 0.75rem 0", fontSize: "0.9rem", color: "var(--text-main)" }}>
+                Are you sure you want to revoke rider access for <strong>{revokingRider.personName}</strong> from this parking hub?
+              </p>
+              <p style={{ margin: "0 0 1rem 0", fontSize: "0.8rem", color: "var(--text-muted)" }}>
+                Their rider assignment and role will be revoked, and an explanatory notification will be delivered to their inbox.
+              </p>
+              <div className="modal-actions" style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end" }}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setRevokingRider(null)}
+                  disabled={revokingLoading}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  style={{
+                    background: "#dc2626",
+                    color: "#fff",
+                    border: "none",
+                    borderRadius: "0.375rem",
+                    padding: "0.4rem 1rem",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                  disabled={revokingLoading}
+                  onClick={async () => {
+                    if (!selectedParkingId) return;
+                    setRevokingLoading(true);
+                    setRevokeError(null);
+                    try {
+                      await apiClient.revokePersonRole(revokingRider.personId, "Rider", token);
+                      setRevokingRider(null);
+                      loadRidersData();
+                    } catch (err) {
+                      setRevokeError(err instanceof Error ? err.message : "Failed to revoke rider access");
+                    } finally {
+                      setRevokingLoading(false);
+                    }
+                  }}
+                >
+                  {revokingLoading ? "Revoking..." : "Confirm Revoke"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

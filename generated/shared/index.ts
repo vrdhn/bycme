@@ -378,10 +378,9 @@ export interface CreateAdminMessageRequest {
 }
 
 export interface MarkAllMessagesReadResponse {
-  success: boolean;
   markedCount: number;
+  success: boolean;
 }
-
 
 export class BycmeClient {
   private baseUrl: string;
@@ -862,5 +861,17 @@ export class BycmeClient {
       headers,
       body: JSON.stringify(body),
     });
+  }
+
+  revokePersonRole(id: string, role: PersonRole, token?: string): Promise<Person> {
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    return this.request<Person>(
+      `/api/persons/${encodeURIComponent(id)}/roles/${encodeURIComponent(role)}/revoke`,
+      {
+        method: "POST",
+        headers,
+      }
+    );
   }
 }

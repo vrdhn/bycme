@@ -170,6 +170,23 @@
 
 ---
 
+### 2.10 Role Revocation & Access Safeguards
+
+| Test ID | Persona | Type | Description | Steps / Inputs | Expected Result |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **RVK-P01** | Admin | Positive | Admin revokes Manager role from user | Submit `POST /api/persons/{id}/roles/Manager/revoke` with Admin token | Returns `200 OK`; Manager role removed; notification sent |
+| **RVK-P02** | Admin | Positive | Admin revokes Rider role from user | Submit `POST /api/persons/{id}/roles/Rider/revoke` with Admin token | Returns `200 OK`; Rider role and parking assignment removed; notification sent |
+| **RVK-P03** | Manager | Positive | Manager revokes Rider from managed stand | Submit `POST /api/persons/{riderId}/roles/Rider/revoke` with Manager token | Returns `200 OK`; rider unassigned from stand and role revoked; notification sent |
+| **RVK-P04** | Revoked User | Positive | Zero-role revoked user reads explanatory notification | Log in as revoked user and call `GET /api/me/messages` | Returns `200 OK`; user lands on Messages view; notification explains revocation |
+| **RVK-N01** | Unauthenticated | Negative | Anonymous attempt to revoke role | Call `POST /api/persons/{id}/roles/Manager/revoke` without token | Returns `401 Unauthorized` |
+| **RVK-N02** | Manager | Negative | Manager attempts to revoke Manager role | Call `POST /api/persons/{id}/roles/Manager/revoke` with Manager token | Returns `403 Forbidden` ("Managers can only revoke Rider role") |
+| **RVK-N03** | Admin | Negative | Admin attempts self-revocation | Admin calls `POST /api/persons/{adminId}/roles/Admin/revoke` | Returns `400 Bad Request` ("Cannot revoke your own Admin role") |
+| **RVK-N04** | Admin | Negative | Admin attempts to revoke rider with active cycle checkout | Admin calls `POST /api/persons/{riderId}/roles/Rider/revoke` on rider with active checkout | Returns `400 Bad Request` ("Cannot revoke rider role while an active cycle checkout session is in progress") |
+| **RVK-N05** | Manager | Negative | Manager attempts to revoke rider with active cycle checkout | Manager calls `POST /api/persons/{riderId}/roles/Rider/revoke` on active checkout rider | Returns `400 Bad Request` ("Cannot revoke rider role while an active cycle checkout session is in progress") |
+| **RVK-N06** | Manager | Negative | Manager attempts to revoke rider from non-managed hub | Manager calls `POST /api/persons/{unmanagedRiderId}/roles/Rider/revoke` | Returns `403 Forbidden` ("You do not manage this rider's parking stand") |
+
+---
+
 ## 3. Automated Test Execution Guide
 
 The test suite runs against the backend using `./btool devtest` (local execution with automated migrations, seeds, and emulator lifecycle), `./btool cloudtest` (remote Cloudflare deployment), or directly via Python 3:
@@ -184,6 +201,7 @@ The test suite runs against the backend using `./btool devtest` (local execution
 ./btool devtest --suite reset
 ./btool devtest --suite messages
 ./btool devtest --suite multi
+./btool devtest --suite revoke
 
 # 2. Remote Cloud Execution (CloudTest)
 # Runs automated suites against deployed Cloudflare Workers (default: staging)
@@ -194,6 +212,7 @@ The test suite runs against the backend using `./btool devtest` (local execution
 ./btool cloudtest --suite reset
 ./btool cloudtest --suite messages
 ./btool cloudtest --suite multi
+./btool cloudtest --suite revoke
 
 # 3. Direct Execution via Python 3 standard library
 python3 scripts/test_multi_user.py
@@ -202,4 +221,5 @@ python3 scripts/test_manager.py
 python3 scripts/test_rider.py
 python3 scripts/test_password_reset.py
 python3 scripts/test_messages.py
+python3 scripts/test_revoke_roles.py
 ```
