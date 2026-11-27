@@ -7,6 +7,10 @@ import {
   ParkingRider,
   RiderRequest,
   ManagerInvitation,
+  CycleNote,
+  FrameType,
+  FrameSize,
+  GearType,
 } from "../../../generated/shared";
 import { PasswordResetModal } from "./PasswordResetModal";
 
@@ -54,6 +58,15 @@ export function ManagerWorkspaceView({ apiClient, token }: ManagerWorkspaceViewP
   const [addStatus, setAddStatus] = useState<CycleStatus>("Working");
   const [addLockCode, setAddLockCode] = useState("");
   const [addQrCode, setAddQrCode] = useState("");
+  const [addFrameType, setAddFrameType] = useState<FrameType>("Step-Over");
+  const [addFrameSize, setAddFrameSize] = useState<FrameSize>("M");
+  const [addGearType, setAddGearType] = useState<GearType>("Single-Speed");
+  const [addFrameSerial, setAddFrameSerial] = useState("");
+  const [addDonorName, setAddDonorName] = useState("");
+  const [addDonorPhone, setAddDonorPhone] = useState("");
+  const [addDonorDate, setAddDonorDate] = useState("");
+  const [addDonorNotes, setAddDonorNotes] = useState("");
+  const [addShowDonor, setAddShowDonor] = useState(false);
   const [modalLoading, setModalLoading] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
 
@@ -63,6 +76,21 @@ export function ManagerWorkspaceView({ apiClient, token }: ManagerWorkspaceViewP
   const [editLockCode, setEditLockCode] = useState("");
   const [editQrCode, setEditQrCode] = useState("");
   const [editColour, setEditColour] = useState("");
+  const [editFrameType, setEditFrameType] = useState<FrameType>("Step-Over");
+  const [editFrameSize, setEditFrameSize] = useState<FrameSize>("M");
+  const [editGearType, setEditGearType] = useState<GearType>("Single-Speed");
+  const [editFrameSerial, setEditFrameSerial] = useState("");
+  const [editDonorName, setEditDonorName] = useState("");
+  const [editDonorPhone, setEditDonorPhone] = useState("");
+  const [editDonorDate, setEditDonorDate] = useState("");
+  const [editDonorNotes, setEditDonorNotes] = useState("");
+  const [editShowDonor, setEditShowDonor] = useState(false);
+  const [cycleNotes, setCycleNotes] = useState<CycleNote[]>([]);
+  const [cycleNotesLoading, setCycleNotesLoading] = useState(false);
+  const [newNoteCategory, setNewNoteCategory] = useState<"maintenance" | "damage" | "general">("maintenance");
+  const [newNoteText, setNewNoteText] = useState("");
+  const [addingNoteLoading, setAddingNoteLoading] = useState(false);
+  const [noteError, setNoteError] = useState<string | null>(null);
 
   const [revokingRider, setRevokingRider] = useState<ParkingRider | null>(null);
   const [revokingLoading, setRevokingLoading] = useState(false);
@@ -223,6 +251,15 @@ export function ManagerWorkspaceView({ apiClient, token }: ManagerWorkspaceViewP
     setAddStatus("Working");
     setAddLockCode("");
     setAddQrCode(generateToken());
+    setAddFrameType("Step-Over");
+    setAddFrameSize("M");
+    setAddGearType("Single-Speed");
+    setAddFrameSerial("");
+    setAddDonorName("");
+    setAddDonorPhone("");
+    setAddDonorDate("");
+    setAddDonorNotes("");
+    setAddShowDonor(false);
     setModalError(null);
     setShowAddModal(true);
   };
@@ -251,6 +288,14 @@ export function ManagerWorkspaceView({ apiClient, token }: ManagerWorkspaceViewP
           status: addStatus,
           lockCode: addLockCode.trim(),
           qrCode: addQrCode.trim(),
+          frameType: addFrameType,
+          frameSize: addFrameSize,
+          gearType: addGearType,
+          frameSerial: addFrameSerial.trim() || undefined,
+          donorName: addDonorName.trim() || undefined,
+          donorPhone: addDonorPhone.trim() || undefined,
+          donorDate: addDonorDate.trim() || undefined,
+          donorNotes: addDonorNotes.trim() || undefined,
         },
         token
       );
@@ -271,7 +316,50 @@ export function ManagerWorkspaceView({ apiClient, token }: ManagerWorkspaceViewP
     setEditLockCode(cycle.lockCode || "");
     setEditQrCode(cycle.qrCode);
     setEditColour(cycle.colour);
+    setEditFrameType(cycle.frameType || "Step-Over");
+    setEditFrameSize(cycle.frameSize || "M");
+    setEditGearType(cycle.gearType || "Single-Speed");
+    setEditFrameSerial(cycle.frameSerial || "");
+    setEditDonorName(cycle.donorName || "");
+    setEditDonorPhone(cycle.donorPhone || "");
+    setEditDonorDate(cycle.donorDate || "");
+    setEditDonorNotes(cycle.donorNotes || "");
+    setEditShowDonor(Boolean(cycle.donorName || cycle.donorPhone || cycle.donorDate || cycle.donorNotes));
     setModalError(null);
+    setNewNoteText("");
+    setNoteError(null);
+
+    setCycleNotesLoading(true);
+    apiClient
+      .listCycleNotes(cycle.id, token)
+      .then((notes) => setCycleNotes(notes))
+      .catch(() => setCycleNotes([]))
+      .finally(() => setCycleNotesLoading(false));
+  };
+
+  const handleAddCycleNote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingCycle || !newNoteText.trim()) return;
+
+    setAddingNoteLoading(true);
+    setNoteError(null);
+
+    try {
+      const created = await apiClient.createCycleNote(
+        editingCycle.id,
+        {
+          category: newNoteCategory,
+          note: newNoteText.trim(),
+        },
+        token
+      );
+      setCycleNotes((prev) => [created, ...prev]);
+      setNewNoteText("");
+    } catch (err) {
+      setNoteError(err instanceof Error ? err.message : "Failed to add cycle note");
+    } finally {
+      setAddingNoteLoading(false);
+    }
   };
 
   const handleUpdateCycle = async (e: React.FormEvent) => {
@@ -298,6 +386,14 @@ export function ManagerWorkspaceView({ apiClient, token }: ManagerWorkspaceViewP
           lockCode: editLockCode.trim(),
           qrCode: editQrCode.trim(),
           colour: editColour.trim(),
+          frameType: editFrameType,
+          frameSize: editFrameSize,
+          gearType: editGearType,
+          frameSerial: editFrameSerial.trim() || undefined,
+          donorName: editDonorName.trim() || undefined,
+          donorPhone: editDonorPhone.trim() || undefined,
+          donorDate: editDonorDate.trim() || undefined,
+          donorNotes: editDonorNotes.trim() || undefined,
         },
         token
       );
@@ -500,6 +596,50 @@ export function ManagerWorkspaceView({ apiClient, token }: ManagerWorkspaceViewP
                     <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
                       {cyc.cycleModel}
                     </div>
+                    <div style={{ display: "flex", gap: "0.3rem", marginTop: "0.25rem", flexWrap: "wrap", alignItems: "center" }}>
+                      <span
+                        style={{
+                          fontSize: "0.7rem",
+                          fontWeight: cyc.frameType === "Step-Through" ? 700 : 500,
+                          padding: "0.1rem 0.35rem",
+                          borderRadius: "0.25rem",
+                          background: cyc.frameType === "Step-Through" ? "#ede9fe" : "var(--card-bg-subtle)",
+                          color: cyc.frameType === "Step-Through" ? "#6d28d9" : "var(--text-muted)",
+                          border: "1px solid var(--border-color)",
+                        }}
+                      >
+                        {cyc.frameType === "Step-Through" ? "🚲 U-Frame" : "Step-Over"}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: "0.7rem",
+                          padding: "0.1rem 0.35rem",
+                          borderRadius: "0.25rem",
+                          background: "var(--card-bg-subtle)",
+                          color: "var(--text-muted)",
+                          border: "1px solid var(--border-color)",
+                        }}
+                      >
+                        Size {cyc.frameSize || "M"}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: "0.7rem",
+                          padding: "0.1rem 0.35rem",
+                          borderRadius: "0.25rem",
+                          background: "var(--card-bg-subtle)",
+                          color: "var(--text-muted)",
+                          border: "1px solid var(--border-color)",
+                        }}
+                      >
+                        {cyc.gearType || "Single-Speed"}
+                      </span>
+                    </div>
+                    {cyc.donorName && (
+                      <div style={{ fontSize: "0.7rem", color: "var(--text-muted)", marginTop: "0.25rem" }}>
+                        🎁 Donated by <strong>{cyc.donorName}</strong>
+                      </div>
+                    )}
                   </td>
 
                   <td style={{ padding: "0.75rem 1rem" }}>
@@ -1006,6 +1146,119 @@ export function ManagerWorkspaceView({ apiClient, token }: ManagerWorkspaceViewP
                 </div>
               </div>
 
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
+                <div className="form-group">
+                  <label className="form-label">Frame Geometry</label>
+                  <select
+                    className="form-input"
+                    value={addFrameType}
+                    onChange={(e) => setAddFrameType(e.target.value as FrameType)}
+                  >
+                    <option value="Step-Over">Step-Over (Standard / Diamond)</option>
+                    <option value="Step-Through">Step-Through (U-Frame / Low-Step)</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Frame Size</label>
+                  <select
+                    className="form-input"
+                    value={addFrameSize}
+                    onChange={(e) => setAddFrameSize(e.target.value as FrameSize)}
+                  >
+                    <option value="S">S (Small - Under 5'4")</option>
+                    <option value="M">M (Medium - 5'4" to 5'9")</option>
+                    <option value="L">L (Large - 5'10" & above)</option>
+                    <option value="Kids">Kids</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
+                <div className="form-group">
+                  <label className="form-label">Gearing</label>
+                  <select
+                    className="form-input"
+                    value={addGearType}
+                    onChange={(e) => setAddGearType(e.target.value as GearType)}
+                  >
+                    <option value="Single-Speed">Single-Speed</option>
+                    <option value="Geared">Geared (Multi-Speed)</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Frame Serial # (Optional)</label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    placeholder="e.g. SN-892113"
+                    value={addFrameSerial}
+                    onChange={(e) => setAddFrameSerial(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {/* External Donor Attribution (Optional) */}
+              <div style={{ margin: "0.75rem 0", borderTop: "1px solid var(--border-color)", paddingTop: "0.75rem" }}>
+                <button
+                  type="button"
+                  className="btn-text"
+                  style={{ fontSize: "0.8rem", padding: "0.2rem 0", fontWeight: 600, color: "var(--primary-color)" }}
+                  onClick={() => setAddShowDonor(!addShowDonor)}
+                >
+                  {addShowDonor ? "▼ Hide Donor Information" : "▶ + Add Donor Information (External Provenance)"}
+                </button>
+
+                {addShowDonor && (
+                  <div style={{ marginTop: "0.75rem", padding: "0.75rem", background: "var(--card-bg-subtle)", borderRadius: "0.375rem" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
+                      <div className="form-group">
+                        <label className="form-label">Donor Name</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="e.g. Anand Mahindra"
+                          value={addDonorName}
+                          onChange={(e) => setAddDonorName(e.target.value)}
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label className="form-label">Donor Phone (Private)</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="e.g. 9876543210"
+                          value={addDonorPhone}
+                          onChange={(e) => setAddDonorPhone(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", marginTop: "0.5rem" }}>
+                      <div className="form-group">
+                        <label className="form-label">Donation Date</label>
+                        <input
+                          type="date"
+                          className="form-input"
+                          value={addDonorDate}
+                          onChange={(e) => setAddDonorDate(e.target.value)}
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label className="form-label">Donor Notes (Private)</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="Provenance notes"
+                          value={addDonorNotes}
+                          onChange={(e) => setAddDonorNotes(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="form-group">
                 <label className="form-label">Combination Lock Code (Numbers only)</label>
                 <input
@@ -1106,6 +1359,119 @@ export function ManagerWorkspaceView({ apiClient, token }: ManagerWorkspaceViewP
                 </select>
               </div>
 
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
+                <div className="form-group">
+                  <label className="form-label">Frame Geometry</label>
+                  <select
+                    className="form-input"
+                    value={editFrameType}
+                    onChange={(e) => setEditFrameType(e.target.value as FrameType)}
+                  >
+                    <option value="Step-Over">Step-Over (Standard / Diamond)</option>
+                    <option value="Step-Through">Step-Through (U-Frame / Low-Step)</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Frame Size</label>
+                  <select
+                    className="form-input"
+                    value={editFrameSize}
+                    onChange={(e) => setEditFrameSize(e.target.value as FrameSize)}
+                  >
+                    <option value="S">S (Small - Under 5'4")</option>
+                    <option value="M">M (Medium - 5'4" to 5'9")</option>
+                    <option value="L">L (Large - 5'10" & above)</option>
+                    <option value="Kids">Kids</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
+                <div className="form-group">
+                  <label className="form-label">Gearing</label>
+                  <select
+                    className="form-input"
+                    value={editGearType}
+                    onChange={(e) => setEditGearType(e.target.value as GearType)}
+                  >
+                    <option value="Single-Speed">Single-Speed</option>
+                    <option value="Geared">Geared (Multi-Speed)</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">Frame Serial # (Optional)</label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    placeholder="e.g. SN-892113"
+                    value={editFrameSerial}
+                    onChange={(e) => setEditFrameSerial(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {/* External Donor Attribution (Optional) */}
+              <div style={{ margin: "0.75rem 0", borderTop: "1px solid var(--border-color)", paddingTop: "0.75rem" }}>
+                <button
+                  type="button"
+                  className="btn-text"
+                  style={{ fontSize: "0.8rem", padding: "0.2rem 0", fontWeight: 600, color: "var(--primary-color)" }}
+                  onClick={() => setEditShowDonor(!editShowDonor)}
+                >
+                  {editShowDonor ? "▼ Hide Donor Information" : "▶ + Donor Attribution (External Provenance)"}
+                </button>
+
+                {editShowDonor && (
+                  <div style={{ marginTop: "0.75rem", padding: "0.75rem", background: "var(--card-bg-subtle)", borderRadius: "0.375rem" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
+                      <div className="form-group">
+                        <label className="form-label">Donor Name</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="e.g. Anand Mahindra"
+                          value={editDonorName}
+                          onChange={(e) => setEditDonorName(e.target.value)}
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label className="form-label">Donor Phone (Private)</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="e.g. 9876543210"
+                          value={editDonorPhone}
+                          onChange={(e) => setEditDonorPhone(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", marginTop: "0.5rem" }}>
+                      <div className="form-group">
+                        <label className="form-label">Donation Date</label>
+                        <input
+                          type="date"
+                          className="form-input"
+                          value={editDonorDate}
+                          onChange={(e) => setEditDonorDate(e.target.value)}
+                        />
+                      </div>
+                      <div className="form-group">
+                        <label className="form-label">Donor Notes (Private)</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="Provenance notes"
+                          value={editDonorNotes}
+                          onChange={(e) => setEditDonorNotes(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="form-group">
                 <label className="form-label">Combination Lock Code (Numbers only)</label>
                 <input
@@ -1168,6 +1534,114 @@ export function ManagerWorkspaceView({ apiClient, token }: ManagerWorkspaceViewP
                 </button>
               </div>
             </form>
+
+            {/* Cycle Notes & Maintenance History */}
+            <div style={{ marginTop: "2rem", borderTop: "2px solid var(--border-color)", paddingTop: "1.25rem" }}>
+              <h4 style={{ margin: "0 0 0.75rem 0", color: "var(--text-main)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <span>📝 Bicycle Notes & Service Log</span>
+                <span
+                  style={{
+                    fontSize: "0.75rem",
+                    padding: "0.15rem 0.5rem",
+                    borderRadius: "1rem",
+                    background: "var(--card-bg-subtle)",
+                    border: "1px solid var(--border-color)",
+                    fontWeight: 600,
+                  }}
+                >
+                  {cycleNotes.length} notes
+                </span>
+              </h4>
+
+              {/* Add Note Form */}
+              <form onSubmit={handleAddCycleNote} style={{ marginBottom: "1rem" }}>
+                {noteError && <div className="alert-error" style={{ marginBottom: "0.5rem", fontSize: "0.8rem" }}>{noteError}</div>}
+                <div style={{ display: "flex", gap: "0.5rem", marginBottom: "0.5rem" }}>
+                  <select
+                    className="form-input"
+                    value={newNoteCategory}
+                    onChange={(e) => setNewNoteCategory(e.target.value as any)}
+                    style={{ maxWidth: "140px", fontSize: "0.8rem", padding: "0.3rem 0.5rem" }}
+                  >
+                    <option value="maintenance">Maintenance</option>
+                    <option value="damage">Damage</option>
+                    <option value="general">General</option>
+                  </select>
+                  <input
+                    type="text"
+                    required
+                    className="form-input"
+                    placeholder="Log service, inspection, or damage note..."
+                    value={newNoteText}
+                    onChange={(e) => setNewNoteText(e.target.value)}
+                    style={{ flex: 1, fontSize: "0.8rem" }}
+                  />
+                  <button
+                    type="submit"
+                    className="btn-primary"
+                    disabled={addingNoteLoading || !newNoteText.trim()}
+                    style={{ fontSize: "0.8rem", padding: "0.3rem 0.75rem", whiteSpace: "nowrap" }}
+                  >
+                    {addingNoteLoading ? "Adding..." : "+ Add"}
+                  </button>
+                </div>
+              </form>
+
+              {/* Notes List */}
+              {cycleNotesLoading ? (
+                <p style={{ color: "var(--text-muted)", fontSize: "0.8rem", margin: 0 }}>Loading notes...</p>
+              ) : cycleNotes.length === 0 ? (
+                <p style={{ color: "var(--text-muted)", fontSize: "0.8rem", margin: 0 }}>
+                  No maintenance or service notes logged for this bicycle yet.
+                </p>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", maxHeight: "200px", overflowY: "auto" }}>
+                  {cycleNotes.map((n) => (
+                    <div
+                      key={n.id}
+                      style={{
+                        padding: "0.6rem 0.75rem",
+                        background: "var(--card-bg-subtle)",
+                        border: "1px solid var(--border-color)",
+                        borderRadius: "0.375rem",
+                        fontSize: "0.8rem",
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.25rem" }}>
+                        <span
+                          style={{
+                            fontSize: "0.7rem",
+                            fontWeight: 700,
+                            padding: "0.1rem 0.35rem",
+                            borderRadius: "0.25rem",
+                            textTransform: "uppercase",
+                            background:
+                              n.category === "damage"
+                                ? "#fee2e2"
+                                : n.category === "maintenance"
+                                ? "#e0f2fe"
+                                : "var(--bg-muted, #f1f5f9)",
+                            color:
+                              n.category === "damage"
+                                ? "#b91c1c"
+                                : n.category === "maintenance"
+                                ? "#0369a1"
+                                : "var(--text-muted)",
+                          }}
+                        >
+                          {n.category}
+                        </span>
+                        <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>
+                          {n.authorName ? `${n.authorName} • ` : ""}
+                          {new Date(n.createdAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}
+                        </span>
+                      </div>
+                      <div style={{ color: "var(--text-main)", wordBreak: "break-word" }}>{n.note}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}

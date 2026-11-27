@@ -287,6 +287,50 @@ export function RiderWorkspaceView({ apiClient, token }: RiderWorkspaceViewProps
                       <td style={{ padding: "0.75rem 1rem" }}>
                         <div style={{ fontWeight: 600 }}>{cyc.brand}</div>
                         <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>{cyc.cycleModel}</div>
+                        <div style={{ display: "flex", gap: "0.3rem", marginTop: "0.25rem", flexWrap: "wrap", alignItems: "center" }}>
+                          <span
+                            style={{
+                              fontSize: "0.7rem",
+                              fontWeight: cyc.frameType === "Step-Through" ? 700 : 500,
+                              padding: "0.1rem 0.35rem",
+                              borderRadius: "0.25rem",
+                              background: cyc.frameType === "Step-Through" ? "#ede9fe" : "var(--card-bg-subtle)",
+                              color: cyc.frameType === "Step-Through" ? "#6d28d9" : "var(--text-muted)",
+                              border: cyc.frameType === "Step-Through" ? "1px solid #ddd6fe" : "1px solid var(--border-color)",
+                            }}
+                          >
+                            {cyc.frameType === "Step-Through" ? "🚲 U-Frame (Low Step)" : "Step-Over"}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: "0.7rem",
+                              padding: "0.1rem 0.35rem",
+                              borderRadius: "0.25rem",
+                              background: "var(--card-bg-subtle)",
+                              color: "var(--text-muted)",
+                              border: "1px solid var(--border-color)",
+                            }}
+                          >
+                            Size {cyc.frameSize || "M"}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: "0.7rem",
+                              padding: "0.1rem 0.35rem",
+                              borderRadius: "0.25rem",
+                              background: "var(--card-bg-subtle)",
+                              color: "var(--text-muted)",
+                              border: "1px solid var(--border-color)",
+                            }}
+                          >
+                            {cyc.gearType || "Single-Speed"}
+                          </span>
+                        </div>
+                        {cyc.donorName && (
+                          <div style={{ fontSize: "0.7rem", color: "var(--text-muted)", marginTop: "0.2rem" }}>
+                            🎁 Donated by <strong>{cyc.donorName}</strong>
+                          </div>
+                        )}
                       </td>
                       <td style={{ padding: "0.75rem 1rem" }}>
                         <span

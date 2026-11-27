@@ -338,6 +338,17 @@
   * ClubHero User Directory table provides `🚫 Revoke` action per non-admin role opening confirmation modal with reason input.
   * HubHero Registered Riders table provides `🚫 Revoke` action per rider opening confirmation modal with reason input.
 
+### `feat017`: Cycle Master Specification, Donor Tracking & Dedicated Cycle Notes
+* **Frame Geometry & Fit**:
+  * Added `frame_type` (`Step-Through` vs `Step-Over`).
+  * Added `frame_size` (`S`, `M`, `L`, `Kids`), `gear_type` (`Single-Speed`, `Geared`), and optional manufacturer `frame_serial`.
+* **External Donor Attribution**:
+  * External provenance tracking (`donor_name`, `donor_phone`, `donor_date`, `donor_notes`) without requiring donor user accounts.
+  * Privacy boundary: Public/rider endpoints expose public attribution (`donor_name`), while concealing private details (`donor_phone`, `donor_notes`, `frame_serial`).
+* **Dedicated Cycle Notes & History**:
+  * Dedicated `cycle_notes` table for append-only chronological log of maintenance, damage, and inspection notes.
+  * Endpoints `GET /api/cycles/{id}/notes` and `POST /api/cycles/{id}/notes` restricted to Hub Managers and Admins.
+
 ---
 
 ## 2. Database
@@ -475,6 +486,14 @@
 | `status` | `TEXT` | `NOT NULL DEFAULT 'Working' CHECK (status IN ('Working', 'Puncture', 'Broken'))` | Condition status | `feat006` |
 | `lock_code` | `TEXT` | `NOT NULL` | Open mechanical combination code | `feat006` |
 | `qr_code` | `TEXT` | `UNIQUE NOT NULL` | Compact 22-char base64url scannable token | `feat006` |
+| `frame_type` | `TEXT` | `NOT NULL DEFAULT 'Step-Over' CHECK (frame_type IN ('Step-Through', 'Step-Over'))` | Frame geometry classification | `feat017` |
+| `frame_size` | `TEXT` | `NOT NULL DEFAULT 'M' CHECK (frame_size IN ('S', 'M', 'L', 'Kids'))` | Rider fit sizing | `feat017` |
+| `frame_serial` | `TEXT` | | Optional manufacturer serial number | `feat017` |
+| `gear_type` | `TEXT` | `NOT NULL DEFAULT 'Single-Speed' CHECK (gear_type IN ('Single-Speed', 'Geared'))` | Drivetrain gearing type | `feat017` |
+| `donor_name` | `TEXT` | | External donor attribution name | `feat017` |
+| `donor_phone` | `TEXT` | | External donor contact (private to admin/manager) | `feat017` |
+| `donor_date` | `TEXT` | | Donation date | `feat017` |
+| `donor_notes` | `TEXT` | | External provenance notes (private) | `feat017` |
 | `created_at` | `DATETIME` | `DEFAULT CURRENT_TIMESTAMP` | Registration timestamp | `feat006` |
 | `updated_at` | `DATETIME` | `DEFAULT CURRENT_TIMESTAMP` | Modification timestamp | `feat006` |
 
@@ -483,6 +502,20 @@
   * `idx_cycles_parking_id` on `cycles(parking_id)` (`feat006`)
   * `idx_cycles_qr_code` on `cycles(qr_code)` (`feat006`)
   * `idx_cycles_parking_lock_code` UNIQUE on `cycles(parking_id, lock_code)` (`feat013`)
+
+#### Table: `cycle_notes`
+| Column | Type | Constraints | Description | Feature |
+| :--- | :--- | :--- | :--- | :--- |
+| `id` | `TEXT` | `PRIMARY KEY` | Unique note identifier (`cn-...`) | `feat017` |
+| `cycle_id` | `TEXT` | `NOT NULL REFERENCES cycles(id) ON DELETE CASCADE` | Associated cycle foreign key | `feat017` |
+| `author_id` | `TEXT` | `NOT NULL REFERENCES persons(id)` | Author manager/admin foreign key | `feat017` |
+| `category` | `TEXT` | `NOT NULL DEFAULT 'general' CHECK (category IN ('maintenance', 'damage', 'general'))` | Note category | `feat017` |
+| `note` | `TEXT` | `NOT NULL` | Note content | `feat017` |
+| `created_at` | `DATETIME` | `DEFAULT CURRENT_TIMESTAMP` | Log timestamp | `feat017` |
+
+* **Indexes**:
+  * `idx_cycle_notes_cycle` on `cycle_notes(cycle_id)` (`feat017`)
+  * `idx_cycle_notes_created` on `cycle_notes(created_at)` (`feat017`)
 
 #### Table: `parking_riders`
 | Column | Type | Constraints | Description | Feature |
@@ -581,6 +614,7 @@
 | `sqlsource/migrations/0011_unique_parking_lock_code.sql` | Ensure unique combination lock code per parking stand | `feat013` |
 | `sqlsource/migrations/0012_password_resets.sql` | Password reset tokens table and indexes | `feat014` |
 | `sqlsource/migrations/0013_messages.sql` | Messages and notifications table and indexes | `feat015` |
+| `sqlsource/migrations/0014_cycle_specs_and_notes.sql` | Cycle frame specs, external donor tracking, and cycle notes table | `feat017` |
 
 ### Seed Files
 | Seed File | Description | Feature |
@@ -635,9 +669,14 @@
 * `RespondInvitationRequest`: `{ confirmSwitch?: boolean }` (`feat008`)
 * `RespondInvitationResponse`: `{ action: string, status: string, message: string, currentParkingName?: string, currentCityName?: string, targetParkingName?: string, request?: ManagerRequest, riderRequest?: RiderRequest, parkingManager?: ParkingManager, parkingRider?: ParkingRider }` (`feat005, feat008`)
 * `CycleStatus`: `"Working" | "Puncture" | "Broken"` (`feat006`)
-* `Cycle`: `{ id: string, publicCycleId: string, parkingId: string, brand: string, cycleModel: string, colour: string, status: CycleStatus, lockCode?: string, qrCode: string, qrUrl: string, createdAt: string, updatedAt: string, parkingName?: string, cityName?: string, isAvailable?: boolean, isCheckedOutByMe?: boolean }` (`feat006, feat009`)
-* `CreateCycleRequest`: `{ publicCycleId?: string, brand: string, cycleModel: string, colour: string, status?: CycleStatus, lockCode: string, qrCode?: string }` (`feat006, fix006`)
-* `UpdateCycleRequest`: `{ brand?: string, cycleModel?: string, colour?: string, status?: CycleStatus, lockCode?: string, qrCode?: string, parkingId?: string }` (`feat006`)
+* `FrameType`: `"Step-Through" | "Step-Over"` (`feat017`)
+* `FrameSize`: `"S" | "M" | "L" | "Kids"` (`feat017`)
+* `GearType`: `"Single-Speed" | "Geared"` (`feat017`)
+* `Cycle`: `{ id: string, publicCycleId: string, parkingId: string, brand: string, cycleModel: string, colour: string, status: CycleStatus, lockCode?: string, qrCode: string, qrUrl: string, createdAt: string, updatedAt: string, parkingName?: string, cityName?: string, isAvailable?: boolean, isCheckedOutByMe?: boolean, frameType?: FrameType, frameSize?: FrameSize, frameSerial?: string, gearType?: GearType, donorName?: string, donorPhone?: string, donorDate?: string, donorNotes?: string }` (`feat006, feat009, feat017`)
+* `CreateCycleRequest`: `{ publicCycleId?: string, brand: string, cycleModel: string, colour: string, status?: CycleStatus, lockCode: string, qrCode?: string, frameType?: FrameType, frameSize?: FrameSize, frameSerial?: string, gearType?: GearType, donorName?: string, donorPhone?: string, donorDate?: string, donorNotes?: string }` (`feat006, fix006, feat017`)
+* `UpdateCycleRequest`: `{ brand?: string, cycleModel?: string, colour?: string, status?: CycleStatus, lockCode?: string, qrCode?: string, parkingId?: string, frameType?: FrameType, frameSize?: FrameSize, frameSerial?: string, gearType?: GearType, donorName?: string, donorPhone?: string, donorDate?: string, donorNotes?: string }` (`feat006, feat017`)
+* `CycleNote`: `{ id: string, cycleId: string, authorId: string, authorName?: string, category: string, note: string, createdAt: string }` (`feat017`)
+* `CreateCycleNoteRequest`: `{ note: string, category?: string }` (`feat017`)
 * `CheckoutStatus`: `"active" | "returned"` (`feat009`)
 * `CycleCheckout`: `{ id: string, cycleId: string, personId: string, parkingId: string, checkedOutAt: string, returnedAt?: string, status: CheckoutStatus, publicCycleId?: string, brand?: string, cycleModel?: string, colour?: string, lockCode?: string, parkingName?: string, cityName?: string, returnCondition?: CycleStatus, returnNotes?: string }` (`feat009, feat010`)
 * `ReturnCycleRequest`: `{ condition?: CycleStatus, notes?: string }` (`feat010`)
@@ -690,8 +729,10 @@
 | `fix003` | `POST` | `/api/admin/invitations/{id}/revoke` | Revoke / expire invitation link immediately | `Authorization: Bearer <token>` (Admin) | None | `ManagerInvitation` |
 | `feat006, fix004` | `GET` | `/api/me/parkings` | List parking stations managed by caller | `Authorization: Bearer <token>` (Manager) | None | `Parking[]` |
 | `feat006, fix004` | `GET` | `/api/parkings/{id}/cycles` | List cycles stationed at parking stand | `Authorization: Bearer <token>` (Manager) | None | `Cycle[]` |
-| `feat006, fix004, fix006, feat013, fix007` | `POST` | `/api/parkings/{id}/cycles` | Register new cycle to parking stand (backend auto-assigns cycle ID with retry loop, enforces unique lock code per hub) | `Authorization: Bearer <token>` (Manager) | `CreateCycleRequest` | `Cycle` |
-| `feat006, fix004, fix006, feat013` | `PUT` | `/api/cycles/{id}` | Update cycle condition, lock code, QR code, or metadata (enforces unique lock code per hub) | `Authorization: Bearer <token>` (Manager) | `UpdateCycleRequest` | `Cycle` |
+| `feat006, fix004, fix006, feat013, fix007, feat017` | `POST` | `/api/parkings/{id}/cycles` | Register new cycle to parking stand with frame specs & donor info (backend auto-assigns cycle ID with retry loop, enforces unique lock code per hub) | `Authorization: Bearer <token>` (Manager) | `CreateCycleRequest` | `Cycle` |
+| `feat006, fix004, fix006, feat013, feat017` | `PUT` | `/api/cycles/{id}` | Update cycle condition, lock code, QR code, frame specs, donor details, or metadata (enforces unique lock code per hub) | `Authorization: Bearer <token>` (Manager) | `UpdateCycleRequest` | `Cycle` |
+| `feat017` | `GET` | `/api/cycles/{id}/notes` | List chronological cycle maintenance, damage, and inspection notes | `Authorization: Bearer <token>` (Manager/Admin) | None | `CycleNote[]` |
+| `feat017` | `POST` | `/api/cycles/{id}/notes` | Append maintenance, damage, or general inspection note to cycle | `Authorization: Bearer <token>` (Manager/Admin) | `CreateCycleNoteRequest` | `CycleNote` |
 | `feat006, feat009` | `GET` | `/api/cycles/lookup/{identifier}` | Search cycle by publicCycleId or qr_code (reveals lockCode only if active checkout exists) | Optional `Authorization: Bearer <token>` | None | `Cycle` |
 | `feat009` | `GET` | `/api/me/active-checkout` | Return caller's current active cycle checkout session | `Authorization: Bearer <token>` | None | `ActiveCheckoutResponse` |
 | `feat009` | `GET` | `/api/me/home-parking` | Return rider's assigned home parking stand and stationed cycles fleet | `Authorization: Bearer <token>` (Rider) | None | `HomeParkingResponse` |

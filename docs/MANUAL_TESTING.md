@@ -187,6 +187,24 @@
 
 ---
 
+### 2.11 Cycle Master Specifications, Donor Tracking & Cycle Notes (`feat017`)
+
+| Test ID | Persona | Type | Description | Steps / Inputs | Expected Result |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **SPEC-P01** | Manager | Positive | Register cycle with Step-Through geometry, sizing, gearing, and donor info | Submit `POST /api/parkings/{id}/cycles` with `frameType: "Step-Through"`, `frameSize: "S"`, `donorName: "Sunita Narain"`, donor contact & notes | Returns `201 Created`; all fields stored; visible to manager |
+| **SPEC-P02** | Rider | Positive | Rider selects bicycle inspecting public specs & donor attribution | Rider calls `GET /api/cycles/lookup/{id}` or `GET /api/me/home-parking` | Returns `200 OK`; sees `frameType`, `frameSize`, `gearType`, and `donorName` |
+| **SPEC-P03** | Rider | Positive | Privacy boundary: Rider and anonymous visitor private spec concealment | Rider / unauthenticated visitor looks up cycle | Returns `200 OK`; `frameSerial`, `donorPhone`, `donorDate`, `donorNotes` are completely omitted |
+| **SPEC-P04** | Manager | Positive | Update cycle specs and donor details | Manager submits `PUT /api/cycles/{id}` with updated specs | Returns `200 OK`; updated attributes reflected |
+| **SPEC-P05** | Manager | Positive | Manager appends maintenance note to bicycle | Submit `POST /api/cycles/{id}/notes` with `category: "maintenance"`, note body | Returns `201 Created`; note saved with author attribution |
+| **SPEC-P06** | Admin | Positive | Admin appends damage/inspection note to bicycle | Submit `POST /api/cycles/{id}/notes` with `category: "damage"`, note body | Returns `201 Created`; note saved with author attribution |
+| **SPEC-P07** | Manager | Positive | Manager views chronological cycle notes history | Submit `GET /api/cycles/{id}/notes` with Manager token | Returns `200 OK`; array of notes with author names and timestamps |
+| **SPEC-N01** | Unauthenticated | Negative | Unauthenticated attempt to append cycle note | Call `POST /api/cycles/{id}/notes` without token | Returns `401 Unauthorized` |
+| **SPEC-N02** | Rider | Negative | Rider attempt to append cycle note | Call `POST /api/cycles/{id}/notes` with Rider token | Returns `403 Forbidden` ("Manager or Admin role required") |
+| **SPEC-N03** | Rider | Negative | Rider attempt to read cycle notes | Call `GET /api/cycles/{id}/notes` with Rider token | Returns `403 Forbidden` ("Manager or Admin role required") |
+| **SPEC-N04** | Manager | Negative | Manager submits empty note | Submit `POST /api/cycles/{id}/notes` with whitespace note | Returns `400 Bad Request` ("Note content is required") |
+
+---
+
 ## 3. Automated Test Execution Guide
 
 The test suite runs against the backend using `./btool devtest` (local execution with automated migrations, seeds, and emulator lifecycle), `./btool cloudtest` (remote Cloudflare deployment), or directly via Python 3:
@@ -202,6 +220,7 @@ The test suite runs against the backend using `./btool devtest` (local execution
 ./btool devtest --suite messages
 ./btool devtest --suite multi
 ./btool devtest --suite revoke
+./btool devtest --suite specs
 
 # 2. Remote Cloud Execution (CloudTest)
 # Runs automated suites against deployed Cloudflare Workers (default: staging)
@@ -213,6 +232,7 @@ The test suite runs against the backend using `./btool devtest` (local execution
 ./btool cloudtest --suite messages
 ./btool cloudtest --suite multi
 ./btool cloudtest --suite revoke
+./btool cloudtest --suite specs
 
 # 3. Direct Execution via Python 3 standard library
 python3 scripts/test_multi_user.py
@@ -222,4 +242,5 @@ python3 scripts/test_rider.py
 python3 scripts/test_password_reset.py
 python3 scripts/test_messages.py
 python3 scripts/test_revoke_roles.py
+python3 scripts/test_cycle_specs.py
 ```

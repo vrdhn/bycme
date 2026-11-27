@@ -782,6 +782,87 @@
         }
       }
     },
+    "/api/cycles/{id}/notes": {
+      "get": {
+        "operationId": "Endpoints_listCycleNotes",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CycleNote"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "Endpoints_createCycleNote",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleNote"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCycleNoteRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "Endpoints_getHealth",
@@ -1948,6 +2029,20 @@
           }
         }
       },
+      "CreateCycleNoteRequest": {
+        "type": "object",
+        "required": [
+          "note"
+        ],
+        "properties": {
+          "note": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          }
+        }
+      },
       "CreateCycleRequest": {
         "type": "object",
         "required": [
@@ -1976,6 +2071,30 @@
             "type": "string"
           },
           "qrCode": {
+            "type": "string"
+          },
+          "frameType": {
+            "$ref": "#/components/schemas/FrameType"
+          },
+          "frameSize": {
+            "$ref": "#/components/schemas/FrameSize"
+          },
+          "frameSerial": {
+            "type": "string"
+          },
+          "gearType": {
+            "$ref": "#/components/schemas/GearType"
+          },
+          "donorName": {
+            "type": "string"
+          },
+          "donorPhone": {
+            "type": "string"
+          },
+          "donorDate": {
+            "type": "string"
+          },
+          "donorNotes": {
             "type": "string"
           }
         }
@@ -2075,6 +2194,30 @@
           },
           "isCheckedOutByMe": {
             "type": "boolean"
+          },
+          "frameType": {
+            "$ref": "#/components/schemas/FrameType"
+          },
+          "frameSize": {
+            "$ref": "#/components/schemas/FrameSize"
+          },
+          "frameSerial": {
+            "type": "string"
+          },
+          "gearType": {
+            "$ref": "#/components/schemas/GearType"
+          },
+          "donorName": {
+            "type": "string"
+          },
+          "donorPhone": {
+            "type": "string"
+          },
+          "donorDate": {
+            "type": "string"
+          },
+          "donorNotes": {
+            "type": "string"
           }
         }
       },
@@ -2139,6 +2282,39 @@
           }
         }
       },
+      "CycleNote": {
+        "type": "object",
+        "required": [
+          "id",
+          "cycleId",
+          "category",
+          "note",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "cycleId": {
+            "type": "string"
+          },
+          "authorId": {
+            "type": "string"
+          },
+          "authorName": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        }
+      },
       "CycleStatus": {
         "type": "string",
         "enum": [
@@ -2190,6 +2366,29 @@
             "type": "string"
           }
         }
+      },
+      "FrameSize": {
+        "type": "string",
+        "enum": [
+          "S",
+          "M",
+          "L",
+          "Kids"
+        ]
+      },
+      "FrameType": {
+        "type": "string",
+        "enum": [
+          "Step-Through",
+          "Step-Over"
+        ]
+      },
+      "GearType": {
+        "type": "string",
+        "enum": [
+          "Single-Speed",
+          "Geared"
+        ]
       },
       "Gender": {
         "type": "string",
@@ -2934,6 +3133,30 @@
             "type": "string"
           },
           "parkingId": {
+            "type": "string"
+          },
+          "frameType": {
+            "$ref": "#/components/schemas/FrameType"
+          },
+          "frameSize": {
+            "$ref": "#/components/schemas/FrameSize"
+          },
+          "frameSerial": {
+            "type": "string"
+          },
+          "gearType": {
+            "$ref": "#/components/schemas/GearType"
+          },
+          "donorName": {
+            "type": "string"
+          },
+          "donorPhone": {
+            "type": "string"
+          },
+          "donorDate": {
+            "type": "string"
+          },
+          "donorNotes": {
             "type": "string"
           }
         }

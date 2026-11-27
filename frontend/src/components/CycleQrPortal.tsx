@@ -255,7 +255,51 @@ export function CycleQrPortal({
               <div style={{ fontSize: "0.9rem", color: "var(--text-main)", fontWeight: 600 }}>
                 {cycle.brand} {cycle.cycleModel} • {cycle.colour}
               </div>
-              <div style={{ fontSize: "0.85rem", color: "var(--text-muted)", marginTop: "0.25rem" }}>
+              <div style={{ display: "flex", gap: "0.4rem", marginTop: "0.35rem", flexWrap: "wrap", alignItems: "center" }}>
+                <span
+                  style={{
+                    fontSize: "0.75rem",
+                    fontWeight: cycle.frameType === "Step-Through" ? 700 : 500,
+                    padding: "0.15rem 0.45rem",
+                    borderRadius: "0.25rem",
+                    background: cycle.frameType === "Step-Through" ? "#ede9fe" : "var(--card-bg-subtle)",
+                    color: cycle.frameType === "Step-Through" ? "#6d28d9" : "var(--text-muted)",
+                    border: cycle.frameType === "Step-Through" ? "1px solid #ddd6fe" : "1px solid var(--border-color)",
+                  }}
+                >
+                  {cycle.frameType === "Step-Through" ? "🚲 U-Frame (Low-Step)" : "Step-Over Frame"}
+                </span>
+                <span
+                  style={{
+                    fontSize: "0.75rem",
+                    padding: "0.15rem 0.45rem",
+                    borderRadius: "0.25rem",
+                    background: "var(--card-bg-subtle)",
+                    color: "var(--text-muted)",
+                    border: "1px solid var(--border-color)",
+                  }}
+                >
+                  Size: {cycle.frameSize || "M"}
+                </span>
+                <span
+                  style={{
+                    fontSize: "0.75rem",
+                    padding: "0.15rem 0.45rem",
+                    borderRadius: "0.25rem",
+                    background: "var(--card-bg-subtle)",
+                    color: "var(--text-muted)",
+                    border: "1px solid var(--border-color)",
+                  }}
+                >
+                  {cycle.gearType || "Single-Speed"}
+                </span>
+              </div>
+              {cycle.donorName && (
+                <div style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginTop: "0.35rem" }}>
+                  🎁 Donated by <strong>{cycle.donorName}</strong>
+                </div>
+              )}
+              <div style={{ fontSize: "0.85rem", color: "var(--text-muted)", marginTop: "0.35rem" }}>
                 📍 {cycle.parkingName} {cycle.cityName ? `(${cycle.cityName})` : ""}
               </div>
             </div>

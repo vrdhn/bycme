@@ -281,6 +281,24 @@ export interface RespondInvitationResponse {
 }
 
 export type CycleStatus = "Working" | "Puncture" | "Broken";
+export type FrameType = "Step-Through" | "Step-Over";
+export type FrameSize = "S" | "M" | "L" | "Kids";
+export type GearType = "Single-Speed" | "Geared";
+
+export interface CycleNote {
+  id: string;
+  cycleId: string;
+  authorId?: string;
+  authorName?: string;
+  category: string;
+  note: string;
+  createdAt: string;
+}
+
+export interface CreateCycleNoteRequest {
+  note: string;
+  category?: string;
+}
 
 export interface Cycle {
   id: string;
@@ -299,6 +317,14 @@ export interface Cycle {
   cityName?: string;
   isAvailable?: boolean;
   isCheckedOutByMe?: boolean;
+  frameType?: FrameType;
+  frameSize?: FrameSize;
+  frameSerial?: string;
+  gearType?: GearType;
+  donorName?: string;
+  donorPhone?: string;
+  donorDate?: string;
+  donorNotes?: string;
 }
 
 export type CheckoutStatus = "active" | "returned";
@@ -345,6 +371,14 @@ export interface CreateCycleRequest {
   status?: CycleStatus;
   lockCode: string;
   qrCode?: string;
+  frameType?: FrameType;
+  frameSize?: FrameSize;
+  frameSerial?: string;
+  gearType?: GearType;
+  donorName?: string;
+  donorPhone?: string;
+  donorDate?: string;
+  donorNotes?: string;
 }
 
 export interface UpdateCycleRequest {
@@ -355,6 +389,14 @@ export interface UpdateCycleRequest {
   lockCode?: string;
   qrCode?: string;
   parkingId?: string;
+  frameType?: FrameType;
+  frameSize?: FrameSize;
+  frameSerial?: string;
+  gearType?: GearType;
+  donorName?: string;
+  donorPhone?: string;
+  donorDate?: string;
+  donorNotes?: string;
 }
 
 export interface SystemMessage {
@@ -873,5 +915,24 @@ export class BycmeClient {
         headers,
       }
     );
+  }
+
+  listCycleNotes(id: string, token?: string): Promise<CycleNote[]> {
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    return this.request<CycleNote[]>(`/api/cycles/${encodeURIComponent(id)}/notes`, {
+      method: "GET",
+      headers,
+    });
+  }
+
+  createCycleNote(id: string, body: CreateCycleNoteRequest, token?: string): Promise<CycleNote> {
+    const headers: Record<string, string> = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    return this.request<CycleNote>(`/api/cycles/${encodeURIComponent(id)}/notes`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+    });
   }
 }

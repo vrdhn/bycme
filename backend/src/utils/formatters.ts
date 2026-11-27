@@ -84,11 +84,20 @@ export function formatCycle(
     updated_at: string;
     parking_name?: string;
     city_name?: string;
+    frame_type?: string | null;
+    frame_size?: string | null;
+    frame_serial?: string | null;
+    gear_type?: string | null;
+    donor_name?: string | null;
+    donor_phone?: string | null;
+    donor_date?: string | null;
+    donor_notes?: string | null;
   },
   frontendBase: string = "https://bycme-staging.pages.dev",
   includeLockCode: boolean = true,
   isAvailable?: boolean,
-  isCheckedOutByMe?: boolean
+  isCheckedOutByMe?: boolean,
+  includePrivateSpecs: boolean = true
 ) {
   return {
     id: row.id,
@@ -107,6 +116,14 @@ export function formatCycle(
     cityName: row.city_name,
     isAvailable: isAvailable ?? (row.status === "Working"),
     isCheckedOutByMe: isCheckedOutByMe ?? false,
+    frameType: row.frame_type || "Step-Over",
+    frameSize: row.frame_size || "M",
+    gearType: row.gear_type || "Single-Speed",
+    donorName: row.donor_name || undefined,
+    frameSerial: includePrivateSpecs ? row.frame_serial || undefined : undefined,
+    donorPhone: includePrivateSpecs ? row.donor_phone || undefined : undefined,
+    donorDate: includePrivateSpecs ? row.donor_date || undefined : undefined,
+    donorNotes: includePrivateSpecs ? row.donor_notes || undefined : undefined,
   };
 }
 

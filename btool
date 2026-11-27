@@ -790,8 +790,9 @@ def execute_test_suites(base_url: str, suite: str = "all") -> int:
     if suite == "all":
         test_targets = [
             ("Multi-User End-to-End Suite", scripts_dir / "test_multi_user.py"),
-            ("Password Reset Permission Suite", scripts_dir / "test_password_reset.py"),
+            ("Cycle Specs & Notes Suite", scripts_dir / "test_cycle_specs.py"),
             ("Notification and Messaging Suite", scripts_dir / "test_messages.py"),
+            ("Password Reset Permission Suite", scripts_dir / "test_password_reset.py"),
             ("Role Revocation Suite", scripts_dir / "test_revoke_roles.py"),
         ]
     elif suite == "admin":
@@ -808,8 +809,10 @@ def execute_test_suites(base_url: str, suite: str = "all") -> int:
         test_targets = [("Multi-User Suite", scripts_dir / "test_multi_user.py")]
     elif suite == "revoke":
         test_targets = [("Role Revocation Suite", scripts_dir / "test_revoke_roles.py")]
+    elif suite == "specs":
+        test_targets = [("Cycle Specs & Notes Suite", scripts_dir / "test_cycle_specs.py")]
     else:
-        print(f"[FAIL] Unknown suite '{suite}'. Options: all, admin, manager, rider, reset, messages, multi, revoke")
+        print(f"[FAIL] Unknown suite '{suite}'. Options: all, admin, manager, rider, reset, messages, multi, revoke, specs")
         return 1
 
     for label, script_path in test_targets:

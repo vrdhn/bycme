@@ -103,6 +103,8 @@ export async function handleGetHomeParking(
   const cyclesRes = await env.DB.prepare(
     "SELECT c.id, c.public_cycle_id, c.parking_id, c.company, c.model, c.colour, c.status, " +
       "c.lock_code, c.qr_code, c.created_at, c.updated_at, " +
+      "c.frame_type, c.frame_size, c.frame_serial, c.gear_type, " +
+      "c.donor_name, c.donor_phone, c.donor_date, c.donor_notes, " +
       "p.name as parking_name, ci.name as city_name, " +
       "co.id as active_co_id, co.person_id as active_rider_id " +
       "FROM cycles c " +
@@ -124,7 +126,8 @@ export async function handleGetHomeParking(
       "https://bycme-staging.pages.dev",
       isCheckedOutByMe,
       isAvailable,
-      isCheckedOutByMe
+      isCheckedOutByMe,
+      false
     );
   });
 

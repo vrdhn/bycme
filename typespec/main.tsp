@@ -313,6 +313,38 @@ enum CycleStatus {
   Broken: "Broken",
 }
 
+enum FrameType {
+  StepThrough: "Step-Through",
+  StepOver: "Step-Over",
+}
+
+enum FrameSize {
+  S: "S",
+  M: "M",
+  L: "L",
+  Kids: "Kids",
+}
+
+enum GearType {
+  SingleSpeed: "Single-Speed",
+  Geared: "Geared",
+}
+
+model CycleNote {
+  id: string;
+  cycleId: string;
+  authorId?: string;
+  authorName?: string;
+  category: string;
+  note: string;
+  createdAt: string;
+}
+
+model CreateCycleNoteRequest {
+  note: string;
+  category?: string;
+}
+
 model Cycle {
   id: string;
   publicCycleId: string;
@@ -330,6 +362,14 @@ model Cycle {
   cityName?: string;
   isAvailable?: boolean;
   isCheckedOutByMe?: boolean;
+  frameType?: FrameType;
+  frameSize?: FrameSize;
+  frameSerial?: string;
+  gearType?: GearType;
+  donorName?: string;
+  donorPhone?: string;
+  donorDate?: string;
+  donorNotes?: string;
 }
 
 enum CheckoutStatus {
@@ -404,6 +444,14 @@ model CreateCycleRequest {
   status?: CycleStatus;
   lockCode: string;
   qrCode?: string;
+  frameType?: FrameType;
+  frameSize?: FrameSize;
+  frameSerial?: string;
+  gearType?: GearType;
+  donorName?: string;
+  donorPhone?: string;
+  donorDate?: string;
+  donorNotes?: string;
 }
 
 model UpdateCycleRequest {
@@ -414,6 +462,14 @@ model UpdateCycleRequest {
   lockCode?: string;
   qrCode?: string;
   parkingId?: string;
+  frameType?: FrameType;
+  frameSize?: FrameSize;
+  frameSerial?: string;
+  gearType?: GearType;
+  donorName?: string;
+  donorPhone?: string;
+  donorDate?: string;
+  donorNotes?: string;
 }
 
 @route("/api")
@@ -708,4 +764,19 @@ namespace Endpoints {
     @path role: PersonRole,
     @header authorization?: string
   ): Person;
+
+  @get
+  @route("/cycles/{id}/notes")
+  op listCycleNotes(
+    @path id: string,
+    @header authorization?: string
+  ): CycleNote[];
+
+  @post
+  @route("/cycles/{id}/notes")
+  op createCycleNote(
+    @path id: string,
+    @body body: CreateCycleNoteRequest,
+    @header authorization?: string
+  ): CycleNote;
 }
